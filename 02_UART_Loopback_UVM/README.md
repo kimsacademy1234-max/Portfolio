@@ -1,159 +1,184 @@
-# UART Loopback + ASCII 명령 디코더 UVM 검증
+# UART Loopback + ASCII Command Decoder UVM Verification
 
-📅 **프로젝트 정보**
-
-- **진행 기간** : 2026.11.25 ~ 2026.11.30 (개인)
-- **검증 대상** : `uart_loopback_top` — UART RX (16 배 오버샘플링) → FIFO → ASCII 명령 디코더 / TX 에코
-- **기술 스택** : `SystemVerilog` `UVM 1.2` `Synopsys VCS W-2024.09` `Verdi`
-- **원본 저장소** : [System_Verilog / uvm / 02_uart_loop_back](https://github.com/kimsacademy1234-max/System_Verilog/tree/main/system_verilog/uvm/02_uart_loop_back)
-
-| 핵심 수치 | 값 | 비고 |
-|---|---|---|
-| Loopback | **1,239 / 1,239 PASS** | normal test, 명령 200 개 |
-| 명령 판독 | **182 판독 · fail 0** | 정상 → handshake 142, 오류 → error 40 |
-| 기능 커버리지 | **100 %** | 5 개 covergroup (normal test) |
-| baud 허용 오차 실측 | FASTER **4.5 %** · SLOWER **6.0 %** 까지 무오류 | 이론 한계 4.86 % · 6.25 % 와 일치 |
+## 📅 Project Info
+* **Period**: 2026.11.25 ~ 2026.11.30 (individual)
+* **DUT**: `uart_loopback_top` (UART RX with 16x oversampling, FIFO, ASCII command decoder, TX echo)
+* **Tech Stack**: `SystemVerilog` `UVM 1.2` `Synopsys VCS W-2024.09` `Verdi`
 
 ---
 
-## 📌 프로젝트 개요
-
-[FPGA 통합 시스템](../01_FPGA_Integrated_System/README.md)에서 직접 설계한 UART 수신 경로 (RX · FIFO · ASCII 디코더) 와 같은 구조의 DUT 를 **UVM 환경으로 다시 검증**했다. 고정 시나리오 TB 로는 확인하기 어려운 **랜덤 형식 오류 · 프레임 간격 · baud 오차**를 제약 랜덤으로 만들고, 기능 커버리지로 "무엇을 확인했는지"를 숫자로 남겼다.
-
-### 검증 목표
-
-| # | 목표 | 확인 방법 |
-|---|---|---|
-| G1 | RX 로 들어온 바이트가 손실 · 변형 없이 TX 로 에코 | 스코어보드 loopback 비교 |
-| G2 | 정상 명령 → handshake + 명령 신호 1 개가 같은 클럭에 1 클럭 펄스 | 스코어보드 명령 판독 |
-| G3 | 형식 오류 → error 펄스만, handshake · 명령 신호 없음 | 스코어보드 명령 판독 |
-| G4 | 프레임 간격 0 ~ 65 · 연속 전송에서도 G1 ~ G3 유지 | interval 커버리지 + burst test |
-| G5 | baud 오차 ± 0 ~ 10 % 에서 어디까지 받는지 | fast / slow test, 오차별 집계 |
+## 📝 Overview
+I took the UART receive path I designed for the [FPGA integrated system](../01_FPGA_Integrated_System/README.md) (RX, FIFO, ASCII decoder) and verified it again in UVM.
+Fixed-scenario testbenches had a hard time covering random format errors, random gaps between frames, and baud mismatch, so I generated those with constrained random and used functional coverage to show what was actually exercised.
+I also measured how much baud error the receiver tolerates and compared it with the number I calculated during the design.
 
 ---
 
-## 🏗️ 검증 환경 구조
+## 🏗️ Testbench Architecture
+![UVM environment](img/uvm_env.png)
 
+| Design choice | Reason |
+|---|---|
+| seq item = **1 byte** | Driver, monitors and the loopback check stay independent of the command format. Command-level info (keyword, space, CR/LF, error type) lives in the sequence. |
+| Expected values from **rx bytes only** | The DUT output is never used as the answer. If the bytes form `"/" + command + " " + CR/LF`, the command is valid and the expected output comes from a lookup table. |
+| Command queue driven by **mon_rx** | mon_rx writes at the stop bit center, which is before the handshake pulse. Using mon_tx would be one frame (about 1 ms) late. |
+| Sequences override `item_random()` | base, fast, slow and burst only differ in byte attributes (kind, baud_pct, interval). |
+
+---
+
+## 🎯 Verification Goals
+
+| # | Goal | How |
+|---|---|---|
+| G1 | Every byte on RX comes back on TX unchanged | scoreboard loopback compare |
+| G2 | A valid command gives handshake + one command pulse on the same clock | scoreboard command check |
+| G3 | A bad command gives only an error pulse | scoreboard command check |
+| G4 | G1 ~ G3 hold for frame gaps 0 ~ 65 and back-to-back frames | interval coverage + burst test |
+| G5 | Find how much baud error the receiver accepts | fast / slow tests, per-error stats |
+
+---
+
+## 🎲 Stimulus
+
+| Field | Distribution |
+|---|---|
+| Command | 6 kinds (`/get` `/set` `/btn` `/mod` `/auto` `/off`), uniform |
+| Terminator | CR 40 %, LF 40 %, CRLF 20 % |
+| Format | valid 70 %, 9 error kinds 30 % |
+| Frame gap | 0 ~ 65 (unit 100 ns) |
+| Baud error | FASTER / SLOWER, 0 ~ 10 % in 0.5 % steps |
+
+| Error kind | Example | Expected |
+|---|---|---|
+| `NO_SLASH` | `get \r` | no output |
+| `CHAR_MISS`, `CHAR_EXTRA`, `TYPO`, `UPPER` | `/gt`, `/gext`, `/gxt`, `/gEt` | error |
+| `SPACE_MISS`, `SPACE_EXTRA` | `/get\r`, `/get  \r` | error |
+| `TERM_MISS` | `/get ` then the next `/` | one error, next command still works |
+| `GARBAGE` | random 1 ~ 7 bytes | judged by scoreboard |
+
+* Typos and extra characters only use lowercase letters that appear in no command, so a typo can never turn into another valid command by accident.
+* The last command of a test is never `TERM_MISS` or `GARBAGE`, because without a following command the DUT output is undefined.
+
+---
+
+## 📊 Functional Coverage
+
+| Covergroup | What it counts | normal test |
+|---|---|:-:|
+| `cg_interval` | each frame gap 0 ~ 65 (66 bins) | 100 % |
+| `cg_byte` | `/`, CR, LF, space, lowercase, uppercase | 100 % |
+| `cg_out` | handshake per command (6) + error | 100 % |
+| `cg_cmd` | valid/invalid x handshake/error, command x terminator | 100 % |
+| `cg_err` | 10 observed error kinds x DUT result | 100 % |
+
+* `cg_err` does not take the error type from the sequence. It re-classifies the bytes the DUT actually received (`classify_cmd()`), so it shows what the DUT got, not what the sequence meant to send.
+* At the moment of the error pulse the queue only holds bytes up to the first wrong character, which is not enough to tell the error kind. So the bytes are collected until the command ends and the bin is sampled on the next byte.
+* The opposite cases (valid -> error, invalid -> handshake) are DUT bugs, so they are `ignore_bins` and the scoreboard reports them as failures.
+
+<!-- TODO: code coverage numbers (line, cond, FSM, branch, toggle) from simv.vdb / urg -->
+
+---
+
+## 📐 Baud Tolerance: Theory vs Measurement
+`uart_rx` checks the start edge only on a tick (up to 1/16 bit late), samples 8 ticks later, then every 16 ticks. It does not check the stop bit, so the last sample that matters is the center of D7.
+
+| Direction | Fails when (d = detect delay, 0 ~ 1/16 bit) | Theory | UVM measured |
+|---|---|:-:|---|
+| FASTER (TX bits shorter) | D7 sample passes the end of D7: `e > (0.5 - d) / 9` | **4.86 %** ~ 5.56 % | no fail up to 4.5 %, first fail at **5.0 %** |
+| SLOWER (TX bits longer) | D7 sample lands before D7 starts: `e > (0.5 + d) / 8` | **6.25 %** ~ 7.03 % | no fail up to 6.0 %, first fail at **6.5 %** |
+
+![Baud tolerance](img/baud_tolerance.png)
+
+* Both measured edges fall inside the theoretical range, so the margin I calculated at design time matches the real behavior.
+* Some bytes still pass beyond the limit. When neighboring bits have the same value, reading the wrong bit still gives the right answer.
+* The general formula I used in the FINAL design (stop bit center at 9.5 bit, 4.61 %) is lower than both measurements, so it was a safe design target.
+
+---
+
+## ✅ Results
+
+| Test | Loopback | Command check | Result |
+|---|---|---|:-:|
+| `normal` | 1,239 / 1,239 | 182 (pass 142, error_pass 40, fail 0) | ✅ |
+| `burst` (gap 0) | 1,240 / 1,240 | 188, fail 0 | ✅ |
+| `fast`, `slow` | stats per error step (above) | tolerance mode | ✅ (UVM_ERROR 0) |
+| `random` (FASTER and SLOWER mixed) | same edges as above (4.5 %, 6.0 %) | tolerance mode | ✅ (UVM_ERROR 0) |
+
+Logs for every test are in [`uart_loopback_uvm/log/`](uart_loopback_uvm/log).
+<!-- TODO: log/05_burst_test.log header says 'Running test uart_slow_test' - rerun uart_burst_test and replace the log -->
+
+---
+
+## 🚀 Troubleshooting
+
+### 1. Simulation time stops and the log repeats forever
+* **Problem**: Simulation time froze at the first handshake and the same message printed about 1.47 million times (`sim.log` grew to 413 MB).
+* **Cause**: `uart_cmd_monitor` used `wait(handshake || error)` inside `forever`. While the 1-clock pulse is high, `wait` returns immediately, and nothing in the loop advances time.
+* **Fix**: Changed it to `@(posedge clk); if (handshake || error)` so it samples once per clock.
+* **Result**: One pulse gives one write, and the test finishes. Now when I see the same timestamp repeating, I check for a zero-delay loop first.
+
+### 2. Valid command reported as `CMD FAIL` (TB bug)
+* **Problem**: In a 200-command run, 3 ~ 4 valid commands were reported as `CMD FAIL`, but the waveform showed the DUT was fine.
+* **Cause**: For `TERM_MISS`, the error pulse is caused by the next command's `/`. The scoreboard had already received that `/`, started a new queue, then judged the error and cleared the queue. The next command lost its `/` and failed. If the next command was a bad one, the result happened to match, which hid the bug.
+* **Fix**: Keep the previous queue as `prev_q` when `/` arrives, and judge a following error against `prev_q`.
+* **Result**: 0 `CMD FAIL`. Since then I first check the waveform to decide whether a fail is a DUT bug or a TB bug.
+
+---
+
+## 📚 Lessons Learned
+**Coverage 100 % only means something if you can say what was counted.** That is why `cg_err` classifies what the DUT received instead of what the sequence sent.
+
+**Where the expected value comes from matters.** Judging only from the input bytes and a lookup table keeps DUT bugs out of the expected values.
+
+**Theory, then measurement.** Measuring the baud tolerance in 0.5 % steps turned a design-time estimate into a number I can back up.
+
+**TB bugs are bugs too.** Both problems above were in the testbench. How a pulse is sampled and in what order events arrive should be decided up front.
+
+---
+
+## 📌 Future Improvements
+* Add a stop bit check to `uart_rx` and a framing error test.
+* Fill the FIFO to test full / overflow (the current stimulus never fills a depth-4 FIFO).
+* Report code coverage together with functional coverage.
+
+---
+
+## 🖥️ Environment
+
+| Item | Detail |
+|---|---|
+| Language | SystemVerilog, UVM 1.2 |
+| Simulator | Synopsys VCS W-2024.09-SP1 (line, cond, FSM, branch, toggle coverage enabled) |
+| Waveform | Verdi W-2024.09-SP2 |
+| DUT | 100 MHz, 9600 bps 8N1, 16x oversampling, FIFO RX 4 / TX 4 |
+
+### Run
+```bash
+cd uart_loopback_uvm
+vcs -full64 -sverilog -ntb_opts uvm-1.2 -timescale=1ns/1ps -debug_access+all -kdb -lca \
+    -cm line+cond+fsm+tgl+branch+assert -f filelist.f -o simv -l comp.log
+./simv +UVM_TESTNAME=uart_normal_test -l sim.log   # base_uart_test / uart_fast_test / uart_slow_test / uart_burst_test
 ```
-base_uart_test
-└── uart_env
-    ├── agt_rx  : sqr ◀ seq · drv (i_rx 구동) · mon_rx (i_rx 샘플) ──┐
-    ├── agt_tx  : mon_tx (o_tx 샘플) ──────────────────────────────┤
-    ├── agt_cmd : mon_cmd (디코더 출력 handshake / error / 명령) ───┤
-    ├── scb     ◀── imp_rx / imp_tx / imp_cmd ─────────────────────┤  analysis port 1 : N
-    └── cov     ◀── imp_rx / imp_tx / imp_cmd ─────────────────────┘
+
+---
+
+## 📁 File Structure
 ```
-
-| 설계 결정 | 이유 |
-|---|---|
-| seq item = **1 바이트** | driver · 모니터 · loopback 스코어보드를 명령 형식과 무관하게 유지. 명령 단위 정보 (명령어 · 공백 · CR/LF · 오류 종류) 는 시퀀스가 가짐 |
-| 기대값은 **rx 바이트로만** 결정 | DUT 출력을 정답으로 쓰지 않음. `"/" + 명령 + " " + CR/LF` 이면 valid → 정답표에서 기대 명령 |
-| 명령 큐는 **mon_rx 기준** | mon_rx 는 stop 중앙에서 write 해서 handshake 보다 먼저 도착. mon_tx 기준이면 1 프레임 (≈ 1 ms) 늦어 판독 불가 |
-| 시퀀스 종류는 `item_random()` 오버라이드 | base · fast · slow · burst 가 바이트 속성 (kind · baud_pct · interval) 만 다름 |
-
----
-
-## 🎲 자극 — 제약 랜덤
-
-| 필드 | 분포 |
-|---|---|
-| 명령 | 6 종 (`/get` `/set` `/btn` `/mod` `/auto` `/off`) 균등 |
-| 종단 | CR 40 % · LF 40 % · CRLF 20 % |
-| 형식 | 정상 70 % · 오류 9 종 30 % |
-| 프레임 간격 | 0 ~ 65 (1 단위 = 100 ns) |
-| baud 오차 | FASTER / SLOWER × 0 ~ 10 % (0.5 % 간격) |
-
-| 오류 종류 | 예 | 기대 |
-|---|---|---|
-| `NO_SLASH` | `get \r` | 출력 없음 |
-| `CHAR_MISS` · `CHAR_EXTRA` · `TYPO` · `UPPER` | `/gt` · `/gext` · `/gxt` · `/gEt` | error |
-| `SPACE_MISS` · `SPACE_EXTRA` | `/get\r` · `/get  \r` | error |
-| `TERM_MISS` | `/get ` → 다음 `/` | error 1 번, 다음 명령은 정상 |
-| `GARBAGE` | 랜덤 1 ~ 7 바이트 | 스코어보드 판정 |
-
-- 오타 · 추가 글자에는 **어떤 명령에도 안 쓰이는 소문자**만 사용 → 우연히 다른 정상 명령이 되지 않게
-- 마지막 명령에는 `TERM_MISS` · `GARBAGE` 금지 → 다음 명령이 없으면 DUT 출력이 정해지지 않음
-
----
-
-## 📊 기능 커버리지 — 100 % 의 의미
-
-| covergroup | 무엇을 셌나 | normal test |
-|---|---|---|
-| `cg_interval` | 프레임 간격 0 ~ 65 값마다 (66 bin) | 100 % |
-| `cg_byte` | `/` · CR · LF · 공백 · 소문자 · 대문자 | 100 % |
-| `cg_out` | 명령별 handshake 6 종 + error | 100 % |
-| `cg_cmd` | valid / invalid × handshake / error, 명령 × 종단 | 100 % |
-| `cg_err` | **관측한 오류 종류 10 종 × DUT 결과** | 100 % |
-
-- `cg_err` 는 시퀀스가 정한 오류 종류를 넘겨받지 않고, **DUT 가 실제로 받은 바이트 열을 다시 분류** (`classify_cmd()`) 해서 센다 → "보냈다"가 아니라 "DUT 가 받았다"를 증명
-- 오류가 나는 순간의 큐는 첫 번째로 틀린 글자까지만 있어서 종류를 구분할 수 없음 → **명령이 끝날 때까지 모은 뒤** 다음 바이트에서 결과와 함께 확정
-- 반대 조합 (valid → error, invalid → handshake) 은 DUT 버그이므로 `ignore_bins`, 스코어보드가 fail 로 잡음
-
-<!-- TODO: 코드 커버리지 (line · cond · FSM · branch · toggle) 수치 — VCS -cm 으로 수집함 (simv.vdb), urg 리포트 수치 넣기 -->
-
----
-
-## 📐 baud 허용 오차 — 이론 vs 측정
-
-DUT `uart_rx` 는 start 엣지를 tick 때만 확인하고 (최대 1/16 bit 늦음), 8 tick 뒤 중앙 · 이후 16 tick 마다 샘플한다. stop 비트는 검사하지 않으므로 마지막 샘플은 **D7 중앙**이다.
-
-| 방향 | 깨지는 조건 (d = 검출 지연 0 ~ 1/16 bit) | 이론 한계 | UVM 측정 |
-|---|---|---|---|
-| FASTER (송신 비트가 짧음) | D7 샘플이 D7 끝을 넘음 : `e > (0.5 − d) / 9` | **4.86 %** ~ 5.56 % | 4.5 % 까지 0 fail · **5.0 % 첫 fail** |
-| SLOWER (송신 비트가 김) | D7 샘플이 D7 시작보다 앞섬 : `e > (0.5 + d) / 8` | **6.25 %** ~ 7.03 % | 6.0 % 까지 0 fail · **6.5 % 첫 fail** |
-
-![baud 허용 오차 이론 vs 측정](img/baud_tolerance.png)
-
-- 측정 경계가 이론 범위 안에 들어옴 → 설계 시 계산한 margin 이 실제 동작과 맞음을 확인
-- 한계를 넘어도 일부 PASS 가 남는 이유 : 이웃 비트 값이 같으면 잘못된 비트를 읽어도 값이 맞음
-- FINAL 설계 때 쓴 일반식 (stop 중앙 9.5 bit 기준, 4.61 %) 은 두 측정값보다 작아 **보수적인 설계 기준**이었다
-
----
-
-## ✅ 결과
-
-| 테스트 | Loopback | 명령 판독 | 결과 |
-|---|---|---|---|
-| `normal` | 1,239 / 1,239 | 182 (pass 142 · error_pass 40 · **fail 0**) | **PASSED** |
-| `burst` (간격 0) | 1,240 / 1,240 | 188 · fail 0 | **PASSED** |
-| `fast` · `slow` | 오차별 집계 (위 표) | 허용 오차 측정 모드 | **PASSED** (UVM_ERROR 0) |
-| `random` (FASTER · SLOWER 섞음) | 오차별 집계, 같은 경계 (4.5 % · 6.0 %) 재현 | 허용 오차 측정 모드 | **PASSED** (UVM_ERROR 0) |
-
----
-
-## 🚀 문제 해결 (Troubleshooting)
-
-### 1. 시뮬레이션 시간이 멈추고 로그가 무한 반복 (zero-delay loop)
-
-- **문제** : 첫 handshake 시각에서 시뮬레이션 시간이 멈추고 같은 로그가 약 147 만 번 출력 (`sim.log` 413 MB)
-- **원인** : `uart_cmd_monitor` 가 `forever` 안에서 `wait(handshake || error)` 로 **레벨**을 기다림. 1 클럭 펄스가 1 인 동안 `wait` 는 바로 통과하고, 루프 안에 시간이 진행되는 구문이 없어 같은 시각에서 무한 반복
-- **해결** : `@(posedge clk); if (handshake || error)` 로 바꿔 클럭마다 한 번만 샘플
-- **결과** : 1 클럭 펄스 = write 1 번, 정상 종료. 같은 시각 로그가 반복되면 zero-delay loop 를 먼저 의심하게 됨
-
-### 2. 정상 명령인데 `CMD FAIL` (스코어보드 판독 순서 — TB 버그)
-
-- **문제** : 명령 200 개 실행에서 정상 명령이 `CMD FAIL` 3 ~ 4 건. 파형상 DUT 는 정상
-- **원인** : `TERM_MISS` 의 error 는 **다음 명령의 `/`** 때문에 나온다. 스코어보드는 그 `/` 를 먼저 받아 큐를 새로 시작한 뒤 error 를 판독하고 큐를 지움 → 다음 명령의 `/` 가 사라져 다음 정상 명령이 FAIL. 다음 명령이 오류 명령이면 우연히 맞아서 숨어 있었음
-- **해결** : `/` 를 받을 때 이전 큐를 `prev_q` 로 보관하고, 그 뒤 오는 error 는 `prev_q` 로 판독
-- **결과** : `CMD FAIL` 0 건. **FAIL 이 DUT 버그인지 TB 버그인지 파형으로 먼저 가르는** 습관을 얻음
-
----
-
-## 📚 배운 점
-
-- **커버리지 100 % 는 "무엇을 세었나"까지 설명해야 의미가 있다** : 보낸 것이 아니라 DUT 가 받은 바이트로 분류한 `cg_err` 를 따로 만든 이유
-- **기대값의 출처** : DUT 출력이 아니라 입력 (rx 바이트) 과 정답표로만 판정해야 DUT 버그를 기대값에 섞지 않는다
-- **이론 → 측정** : 설계 때 계산한 baud 허용 오차를 UVM 으로 0.5 % 단위 측정해 맞춰 보니, 스펙 숫자가 "추정"에서 "근거"가 됐다
-- **TB 버그도 버그** : 두 트러블슈팅 모두 DUT 가 아니라 TB 문제였다. 펄스 샘플링 방식과 이벤트 도착 순서를 설계 단계에서 정해 둬야 한다
-
----
-
-## 🖥️ 개발 환경
-
-| 항목 | 내용 |
-|---|---|
-| 언어 | SystemVerilog, UVM 1.2 |
-| 시뮬레이터 | Synopsys VCS W-2024.09-SP1 (코드 커버리지 line · cond · FSM · branch · toggle 수집) |
-| 파형 · 디버그 | Verdi W-2024.09-SP2 |
-| DUT 파라미터 | 100 MHz, 9600 bps 8N1, 16 배 오버샘플링, FIFO RX 4 · TX 4 |
+02_UART_Loopback_UVM/
+├── uart_loopback_uvm/
+│   ├── rtl/
+│   │   ├── uart_loopback_top.sv        # DUT top
+│   │   ├── uart_rx.sv                  # 16x oversampling receiver
+│   │   ├── uart_tx.sv
+│   │   ├── fifo.sv
+│   │   ├── b_tick_gen.sv               # 9600 x 16 tick
+│   │   └── 02_UART_ASCII_DECODER.sv    # command decoder
+│   ├── tb/
+│   │   ├── uart_package.sv             # parameters, typedefs, analysis imp declarations
+│   │   └── tb_uart.sv                  # interface, seq item, sequences, driver, monitors, agents,
+│   │                                   # scoreboard, coverage, env, tests, tb_uart (top)
+│   ├── log/                            # 01_random ~ 05_burst test logs
+│   └── filelist.f
+├── img/
+└── README.md
+```

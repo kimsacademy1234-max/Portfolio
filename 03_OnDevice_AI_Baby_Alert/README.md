@@ -1,121 +1,123 @@
-# Low-Power On-Device AI Baby Hazard Alert
+# 저전력 온디바이스 AI 영유아 위험 알림 시스템
 
-## 📅 Project Info
-* **Period**: 2026.09.22 ~ 2026.09.29 (team of 4, Team 10)
-* **Target**: A single Raspberry Pi 5 that watches how close a baby is to a knife or a power outlet and alerts a parent's phone
-* **My part**: training and comparing 5 detection models, the 4-state power management code, power measurement and analysis
-* **Tech Stack**: `Python` `YOLO (Ultralytics)` `LiteRT / TFLite` `Raspberry Pi 5` `Google Colab`
+## 📅 프로젝트 정보
+* **진행 기간**: 2026.09.22 ~ 2026.09.29 (4인 팀, 10팀 "지켜봄")
+* **설계 대상**: 라즈베리파이 5 한 대로 아기와 칼 · 콘센트 사이 거리를 판단해 보호자 휴대폰으로 알리는 시스템
+* **담당**: 탐지 모델 5종 학습 · 비교, 4상태 전력 관리 코드, 전력 측정 · 분석
+* **기술 스택**: `Python` `YOLO (Ultralytics)` `LiteRT / TFLite` `Raspberry Pi 5` `Google Colab`
+* **발표 자료**: [Team10_Final_Presentation.pdf](Team10_Final_Presentation.pdf)
 
 <p align="center"><img src="img/hero_baby_outlet.png" width="320"></p>
 
 ---
 
-## 📝 Overview
-If the baby stays inside the danger radius of a knife or an outlet for 0.5 s, the board decides on its own and sends a photo and a 5 s clip to the parent's phone.
-Most of the time nothing is happening, so the board only looks once every 2 s and looks faster as the danger gets closer.
-Normal video never leaves the board.
-My job was to choose the models, write the state machine that controls how often the model runs, and prove the power saving with measurements on the board.
+## 📝 개요
+아기가 칼이나 콘센트의 위험 반경 안에 0.5초 머물면, 보드가 스스로 판단해 보호자 휴대폰으로 사진과 5초 영상을 보냅니다.
+대부분의 시간에는 아무 일도 없기 때문에 평소에는 2초에 한 장만 보고, 위험이 가까워질수록 더 자주 봅니다.
+평상시 영상은 보드 밖으로 나가지 않습니다.
+저는 모델을 고르고, 추론 빈도를 정하는 상태 머신을 작성하고, 보드에서 전력을 측정해 절감 효과를 확인하는 일을 맡았습니다.
 
 ---
 
-## 🎯 States
+## 🎯 상태
 
-![Four states](img/four_states_scene.png)
+![4상태 장면](img/four_states_scene.png)
 
-| State | Condition | Model / rate | CPU clock |
+| 상태 | 조건 | 모델 / 추론 빈도 | CPU 클럭 |
 |---|---|---|:-:|
-| 1 Idle | no baby | YOLOv8n INT8, 1 frame / 2 s | 1500 MHz |
-| 2 Watch | baby, hazard far | YOLO11n FP32, 5 FPS, motion gating | 1500 MHz |
-| 3 Caution | distance < radius x 2 | YOLO11n FP32, 15 FPS | 2400 MHz |
-| 4 Alert | inside radius for 0.5 s | YOLO11n FP32, 30 FPS, phone alert | 2400 MHz |
+| 1 대기 | 아기 없음 | YOLOv8n INT8, 2초에 1장 | 1500 MHz |
+| 2 감시 | 아기 있음, 위험물 멂 | YOLO11n FP32, 5 FPS, 움직임 게이팅 | 1500 MHz |
+| 3 경계 | 거리 < 위험 반경 x 2 | YOLO11n FP32, 15 FPS | 2400 MHz |
+| 4 경보 | 반경 안에 0.5초 | YOLO11n FP32, 30 FPS, 휴대폰 알림 | 2400 MHz |
 
 ---
 
-## 🔑 Key Implementation
+## 🔑 주요 구현 내용
 
-### 1. Model Selection (fix the criteria, then compare)
+### 1. 모델 선정 (기준을 먼저 고정하고 비교)
 
-| Step | Changed | Fixed | Result |
+| 단계 | 바꾼 것 | 고정한 것 | 결과 |
 |---|---|---|---|
-| Epoch | 60, 80, 100, 120 | data, input 320, train settings | **120** (mean mAP50-95 0.873, no overfitting) |
-| Rotation aug | ±10, 15, 25, 30° | epoch 80 | **±10°** (best on all 4 classes) |
-| Model | YOLO11n, YOLO26n, YOLOv8n, YOLOv10n, SSDLite | 120 epoch, ±10° | idle **YOLOv8n INT8**, alert **YOLO11n FP32** |
+| Epoch | 60, 80, 100, 120 | 데이터, 입력 320, 학습 설정 | **120** (평균 mAP50-95 0.873, 과적합 없음) |
+| 회전 증강 | ±10, 15, 25, 30° | epoch 80 | **±10°** (4클래스 모두 1위) |
+| 모델 | YOLO11n, YOLO26n, YOLOv8n, YOLOv10n, SSDLite | 120 epoch, ±10° | 대기 **YOLOv8n INT8**, 경보 **YOLO11n FP32** |
 
-* Epoch and rotation do not change the network structure, so speed and power stay the same. I compared them on accuracy only.
-* Overfitting check: val loss stayed almost flat (+1.3 %), and val - train loss was negative after warm-up.
-* No model won clearly on both accuracy and power, so I split the roles: idle uses the lowest-power model (2.32 W, 29 mJ per inference) and alert uses the one with the best knife accuracy.
+* epoch과 회전 증강은 네트워크 구조를 바꾸지 않아서 속도와 전력이 같습니다. 그래서 정확도만으로 비교했습니다.
+* 과적합 확인: val loss가 거의 평평했고 (+1.3 %), 워밍업 뒤 val - train loss가 계속 음수였습니다.
+* 정확도와 전력을 모두 앞서는 모델이 없어서 역할을 나눴습니다. 대기는 전력이 가장 낮은 모델 (2.32 W, 추론 1회 29 mJ), 경보는 칼 정확도가 가장 높은 모델입니다.
 
-### 2. 4-State Power Management
-> Power = idle power + camera power + **inferences per second x energy per inference**
+### 2. 4상태 전력 관리
+> 전력 = 유휴 전력 + 카메라 전력 + **초당 추론 횟수 x 추론 1회 에너지**
 
-| Method | Reduces | How |
+| 방법 | 줄이는 것 | 내용 |
 |---|---|---|
-| State machine | inferences / s | 1 frame per 2 s up to 30 FPS depending on danger |
-| Motion gating | inferences / s | if less than 0.6 % of pixels changed, skip inference and reuse the last result (never skipped in danger states; longest gap 0.13 s < 0.5 s alert window) |
-| Clock per state | energy / inference | 1500 MHz for idle and watch, 2400 MHz for caution and alert |
+| 상태 머신 | 초당 추론 횟수 | 위험도에 따라 2초에 1장 ~ 30 FPS |
+| 움직임 게이팅 | 초당 추론 횟수 | 바뀐 픽셀이 0.6 % 미만이면 추론을 건너뛰고 직전 결과 사용 (위험 상태에서는 건너뛰지 않음, 최대 공백 0.13초 < 경보 판정 창 0.5초) |
+| 상태별 클럭 | 추론 1회 에너지 | 대기 · 감시 1500 MHz, 경계 · 경보 2400 MHz |
 
-![Average power per stage](img/q4_stage_power.png)
+![단계별 평균 전력](img/q4_stage_power.png)
 
-| Scene (45 s avg, W) | Two modes | 3 states | 4 states | **Final** | Saving |
+| 장면 (45초 평균, W) | 두 모드 | 3상태 | 4상태 | **최종** | 감소 |
 |---|---:|---:|---:|---:|---:|
-| Baby still | 4.61 | 1.87 | 1.87 | **1.70** | -63 % |
-| Baby moving | 4.18 | 2.66 | 2.31 | **2.06** | -51 % |
-| Alert near knife | 5.05 | 2.82 | 2.56 | **2.28** | -55 % |
-| **Average** | **4.61** | 2.45 | 2.25 | **2.01** | **-56 %** |
+| 아기 가만히 | 4.61 | 1.87 | 1.87 | **1.70** | -63 % |
+| 아기 움직임 | 4.18 | 2.66 | 2.31 | **2.06** | -51 % |
+| 칼 옆 경보 | 5.05 | 2.82 | 2.56 | **2.28** | -55 % |
+| **평균** | **4.61** | 2.45 | 2.25 | **2.01** | **-56 %** |
 
-* Why 2400 MHz in the danger states: running everything at 1500 MHz saves only 0.06 W (3 %), but 2400 MHz makes inference 26 % faster (33.4 -> 26.5 ms). In danger, speed wins.
+* 경계 · 경보를 2400 MHz로 둔 이유: 모두 1500 MHz로 두면 0.06 W (3 %)만 줄지만, 2400 MHz에서는 추론이 26 % 빠릅니다 (33.4 → 26.5 ms). 위험 구간에서는 속도를 택했습니다.
 
-![Gating before / after](img/gating_before_after.png)
+![게이팅 전후](img/gating_before_after.png)
 
-### 3. Power Measurement
-* Read the Pi 5 PMIC with `vcgencmd pmic_read_adc` and summed voltage x current over every rail.
-* `power_bench.py` measures each model under real camera load; the 4-stage comparison ran the same scenes for the same time.
-* Models run in a random order each round, with warm-up discarded, a cool-down between models, and idle power measured before and after to catch background noise.
-
----
-
-## 🚀 Troubleshooting
-
-### INT8 used more energy than FP32
-![First board test, FP32 vs INT8](img/int8_first_board_0923.png)
-
-* **Problem**: I expected INT8 to save power, but on the first board test (9/23) INT8 was 2.08x slower and used 28 % more energy per inference (FP32 204 mJ, INT8 262 mJ).
-* **Cause**: Turning the XNNPACK delegate on and off for the same model showed it sped up FP32 by 2.54x but slowed INT8 by 17 %. The model's tensors were correctly int8, so the problem was how the TFLite 2.15 runtime handled INT8.
-* **Fix**: Switched to LiteRT 2.2 with a one-line import change. No retraining, no code change. INT8 inference got 2.3 ~ 2.8x faster.
-* **Result**: On the second board test (9/28), INT8 was about 2x faster than FP32, average power dropped 46 %, and energy per inference was about a quarter. That made INT8 usable for the idle model.
+### 3. 전력 측정
+* 라즈베리파이 5의 PMIC를 `vcgencmd pmic_read_adc`로 읽어 레일별 전압 x 전류를 합산했습니다.
+* `power_bench.py`로 모델별 전력을 카메라를 켠 실제 조건에서 측정했고, 4단계 비교는 같은 장면을 같은 시간 동안 돌렸습니다.
+* 라운드마다 모델 순서를 섞고, 워밍업 구간은 버리고, 모델 사이에 쿨다운을 두고, 시작 전후 유휴 전력을 재서 배경 작업 영향을 확인했습니다.
 
 ---
 
-## 📚 Lessons Learned
-**Low power means energy per task, not watts.** INT8 drew less power at any moment, but took twice as long, so it used more energy.
+## 🚀 트러블슈팅
 
-**Check predictions with measurements.** "INT8 saves power" turned out to depend on the runtime. I narrowed it down by changing one variable at a time.
+### INT8이 FP32보다 에너지를 더 씀
+![9/23 보드 첫 측정, FP32 vs INT8](img/int8_first_board_0923.png)
 
-**Change one thing at a time.** Epoch, rotation and model were each changed alone, with the fixed conditions written down.
-
-**Software can be a state machine too.** Only working when needed (states, gating, clock) saved as much power as making the model smaller.
+* **문제**: INT8이면 전력이 줄 거라 예상했는데, 첫 보드 측정 (9/23)에서 INT8이 2.08배 느리고 추론 1회 에너지가 28 % 많았음 (FP32 204 mJ, INT8 262 mJ)
+* **원인**: 같은 모델로 XNNPACK을 켜고 끄며 비교하니 FP32는 2.54배 빨라지고 INT8은 17 % 느려짐. 모델 안 텐서는 정상적으로 int8이어서, 문제는 TFLite 2.15 런타임의 INT8 처리였음
+* **해결**: 재학습이나 코드 수정 없이 import 한 줄로 LiteRT 2.2로 교체. INT8 추론이 2.3 ~ 2.8배 빨라짐
+* **결과**: 두 번째 보드 측정 (9/28)에서 INT8이 FP32보다 약 2배 빠르고, 평균 전력 -46 %, 추론 1회 에너지는 약 1/4. 대기 모델을 INT8로 쓸 수 있게 됨
 
 ---
 
-## 🖥️ Environment
+## 📚 배운 점
+**저전력은 순간 전력이 아니라 작업당 에너지입니다.** INT8은 순간 전력은 낮았지만 두 배 오래 걸려서 에너지는 더 썼습니다.
 
-| Item | Detail |
+**예상은 측정으로 확인해야 합니다.** "INT8이면 전력이 준다"는 상식이 런타임에 따라 뒤집혔고, 변수를 하나씩 바꿔 가며 원인을 좁혔습니다.
+
+**한 번에 하나만 바꿉니다.** epoch, 회전, 모델을 각각 따로 바꾸고, 고정한 조건은 표로 남겼습니다.
+
+**소프트웨어도 상태 머신으로 아낄 수 있습니다.** 필요할 때만 일하게 만든 구조 (상태, 게이팅, 클럭)가 모델 경량화만큼 전력에 효과가 있었습니다.
+
+---
+
+## 🖥️ 개발 환경
+
+| 항목 | 내용 |
 |---|---|
-| Board | Raspberry Pi 5, USB webcam 640 x 480 @ 30 FPS |
-| Training | Google Colab (GPU), Ultralytics, input 320 x 320, 4 classes (baby, adult, knife, outlet) |
-| Data | 1,111 train / 227 test images (shot and labeled by the team) |
-| Inference | LiteRT 2.2 (`.tflite` FP32 / INT8) |
-| Alert / UI | ntfy phone push, Flask web dashboard |
+| 보드 | Raspberry Pi 5, USB 웹캠 640 x 480 @ 30 FPS |
+| 학습 | Google Colab (GPU), Ultralytics, 입력 320 x 320, 4클래스 (baby, adult, knife, outlet) |
+| 데이터 | 학습 1,111장 / 시험 227장 (팀원이 직접 촬영 · 라벨링) |
+| 추론 | LiteRT 2.2 (`.tflite` FP32 / INT8) |
+| 알림 / 관제 | ntfy 휴대폰 알림, Flask 웹 대시보드 |
 
 ---
 
-## 📁 File Structure
+## 📁 파일 구조
 ```
 03_OnDevice_AI_Baby_Alert/
 ├── code/
-│   ├── power_bench.py     # per-model power benchmark on the Pi 5 (PMIC, camera load)
-│   └── plot_power.py      # energy vs mAP plots
+│   ├── power_bench.py                 # 라즈베리파이 5 모델별 전력 측정 (PMIC, 카메라 부하)
+│   └── plot_power.py                  # 에너지 vs mAP 그래프
 ├── img/
+├── Team10_Final_Presentation.pdf      # 결과 보고서 발표 자료
 └── README.md
 ```
-The full team code is in a private team repository. Only the scripts I wrote are included here.
+전체 팀 코드는 비공개 팀 저장소에 있고, 여기에는 제가 작성한 스크립트만 넣었습니다.

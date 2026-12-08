@@ -1,7 +1,7 @@
 # TB 결과 정리 (10/31) — 검사 횟수 · PASS/FAIL · 시뮬 시간 · 스펙 목표 · 명령어 조합
 
-- 원본 : [`TB_RESULT_1031.md`](TB_RESULT_1031.md) (결과) + [`tb_scenario.md`](tb_scenario.md) (명령어 · 스펙 목표)
-- 설계 : `FINAL/source_file/merge_final` = **v2 (B-2 · B-3 반영)**
+- 시나리오 상세 : [`tb_scenario.md`](tb_scenario.md) (명령어 · 스펙 목표)
+- 설계 버전 : **v2 (10/31 기준)** — 이 결과에서 발견된 **ISSUE 8건 (297 정상 PASS + 8 PASS·ISSUE)**은 이후 **v3**에서 파일 5개 · 8곳을 수정해 **305 / 305 PASS (ISSUE 0)**으로 해소했습니다 (현재 저장소의 RTL이 v3 최종본입니다).
 - 시뮬레이터 : Vivado 2022.2 xsim, `-debug off`, 그룹 TB 는 `FAST = 1` (시간 단축)
 
 ---

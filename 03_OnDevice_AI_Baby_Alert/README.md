@@ -110,7 +110,10 @@
 
 ---
 
-## 📁 파일 구조
+## 📁 파일 구조 및 주요 코드 바로가기
+
+* **작성 스크립트**: [`power_bench.py`](code/power_bench.py) · [`plot_power.py`](code/plot_power.py)
+
 ```
 03_OnDevice_AI_Baby_Alert/
 ├── code/

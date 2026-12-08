@@ -13,6 +13,8 @@
 고정 시나리오 TB로는 랜덤한 형식 오류, 프레임 사이 간격, baud 오차를 고루 넣기 어려워서 제약 랜덤으로 만들었고, 실제로 무엇을 확인했는지는 기능 커버리지로 남겼습니다.
 설계 때 계산한 baud 허용 오차도 이 환경에서 직접 측정해 비교했습니다.
 
+> **DUT 범위 참고**: FPGA 통합 시스템의 전체 디코더에서 옵션 파싱은 컨트롤러 단계와 연동되므로, 본 UVM 환경에서는 **UART RX + FIFO + 명령 헤더 디코더(`"/" + 명령 + " " + CR/LF`) + TX 에코 경로**를 독립 검증 대상으로 분리해 심층 검증했습니다.
+
 ---
 
 ## 🏗️ 검증 환경 구조
@@ -64,19 +66,18 @@
 
 ## 📊 기능 커버리지
 
-| covergroup | 세는 것 | normal test |
-|---|---|:-:|
-| `cg_interval` | 프레임 간격 0 ~ 65 (66 bin) | 100 % |
-| `cg_byte` | `/`, CR, LF, 공백, 소문자, 대문자 | 100 % |
-| `cg_out` | 명령별 handshake 6종 + error | 100 % |
-| `cg_cmd` | valid/invalid x handshake/error, 명령 x 종단 | 100 % |
-| `cg_err` | 관측한 오류 10종 x DUT 결과 | 100 % |
+| covergroup | 세는 것 | `base_uart_test` (random) | `uart_normal_test` |
+|---|---|:-:|:-:|
+| `cg_interval` | 프레임 간격 0 ~ 65 (66 bins) | **100 %** | **100 %** |
+| `cg_byte` | `/`, CR, LF, 공백, 소문자, 대문자, 숫자 | **100 %** | **100 %** |
+| `cg_out` | 명령별 handshake 6종 + error | **100 %** | **100 %** |
+| `cg_cmd` | valid/invalid × handshake/error, 명령 6종 × CR/LF | **100 %** | **100 %** |
+| `cg_err` | 관측한 오류 10종 × DUT 결과 | **100 %** | **100 %** |
+| `cg_baud` | baud 오차 방향(FASTER/SLOWER) × 0.0~10.0 % (42 bins) | **100 %** | 0 % *(NORMAL 전용)* |
 
 * `cg_err`는 시퀀스가 정한 오류 종류를 그대로 받지 않고, DUT가 실제로 받은 바이트를 다시 분류 (`classify_cmd()`)해서 셉니다. 그래서 "보냈다"가 아니라 "DUT가 받았다"를 보여 줍니다.
 * error 펄스가 나오는 순간의 큐에는 처음 틀린 글자까지만 있어서 오류 종류를 가를 수 없습니다. 그래서 명령이 끝날 때까지 모은 뒤 다음 바이트에서 결과와 함께 샘플합니다.
 * 반대 조합 (정상인데 error, 틀렸는데 handshake)은 DUT 버그라서 `ignore_bins`로 두고, 스코어보드가 fail로 잡습니다.
-
-<!-- TODO: 코드 커버리지 (line, cond, FSM, branch, toggle) 수치 — simv.vdb / urg 리포트 -->
 
 ---
 
@@ -105,8 +106,7 @@
 | `fast`, `slow` | 오차별 집계 (위 표) | 허용 오차 측정 모드 | ✅ (UVM_ERROR 0) |
 | `random` (FASTER · SLOWER 섞음) | 위와 같은 경계 (4.5 %, 6.0 %) | 허용 오차 측정 모드 | ✅ (UVM_ERROR 0) |
 
-테스트별 로그는 [`uart_loopback_uvm/log/`](uart_loopback_uvm/log)에 있습니다.
-<!-- TODO: log/05_burst_test.log 머리말이 'Running test uart_slow_test' — uart_burst_test로 다시 돌려서 교체 -->
+테스트별 요약은 [`uart_loopback_uvm/log/SUMMARY.md`](uart_loopback_uvm/log/SUMMARY.md), 전체 로그는 [`uart_loopback_uvm/log/`](uart_loopback_uvm/log)에서 확인할 수 있습니다.
 
 ---
 
@@ -153,17 +153,23 @@
 | 파형 | Verdi W-2024.09-SP2 |
 | DUT | 100 MHz, 9600 bps 8N1, 16배 오버샘플링, FIFO RX 4 / TX 4 |
 
-### 실행
+### 실행 (`Makefile`)
 ```bash
 cd uart_loopback_uvm
-vcs -full64 -sverilog -ntb_opts uvm-1.2 -timescale=1ns/1ps -debug_access+all -kdb -lca \
-    -cm line+cond+fsm+tgl+branch+assert -f filelist.f -o simv -l comp.log
-./simv +UVM_TESTNAME=uart_normal_test -l sim.log   # base_uart_test / uart_fast_test / uart_slow_test / uart_burst_test
+make comp                                  # VCS 컴파일 (커버리지 옵션 포함)
+make run TEST=uart_normal_test             # 단일 테스트 실행 (base_uart_test / uart_fast_test / uart_slow_test / uart_burst_test)
+make run_all                               # 전체 5개 테스트 일괄 실행
+make cov_report                            # URG 코드 커버리지 리포트 생성
+make verdi                                 # Verdi 파형 뷰어 실행
 ```
 
 ---
 
-## 📁 파일 구조
+## 📁 파일 구조 및 주요 코드 바로가기
+
+* **TB 핵심**: [`uart_package.sv`](uart_loopback_uvm/tb/uart_package.sv) · [`uart_sequences.svh`](uart_loopback_uvm/tb/seq/uart_sequences.svh) · [`uart_driver.svh`](uart_loopback_uvm/tb/agent/uart_driver.svh) · [`uart_scoreboard.svh`](uart_loopback_uvm/tb/env/uart_scoreboard.svh) · [`uart_coverage.svh`](uart_loopback_uvm/tb/env/uart_coverage.svh) · [`Makefile`](uart_loopback_uvm/Makefile)
+* **DUT RTL**: [`uart_loopback_top.sv`](uart_loopback_uvm/rtl/uart_loopback_top.sv) · [`uart_rx.sv`](uart_loopback_uvm/rtl/uart_rx.sv) · [`02_UART_ASCII_DECODER.sv`](uart_loopback_uvm/rtl/02_UART_ASCII_DECODER.sv)
+
 ```
 02_UART_Loopback_UVM/
 ├── uart_loopback_uvm/
@@ -175,11 +181,25 @@ vcs -full64 -sverilog -ntb_opts uvm-1.2 -timescale=1ns/1ps -debug_access+all -kd
 │   │   ├── b_tick_gen.sv               # 9600 x 16 tick
 │   │   └── 02_UART_ASCII_DECODER.sv    # 명령 디코더
 │   ├── tb/
-│   │   ├── uart_package.sv             # 파라미터, typedef, analysis imp 선언
-│   │   └── tb_uart.sv                  # interface, seq item, 시퀀스, driver, 모니터, agent,
-│   │                                   # 스코어보드, 커버리지, env, test, tb_uart (Top)
-│   ├── log/                            # 01_random ~ 05_burst 테스트 로그
-│   └── filelist.f
+│   │   ├── uart_package.sv             # 파라미터, typedef, 정답표, classify_cmd, analysis imp
+│   │   ├── uart_interface.sv           # DUT 인터페이스
+│   │   ├── seq/
+│   │   │   ├── uart_seq_item.svh       # 1바이트 트랜잭션 & 제약 조건
+│   │   │   └── uart_sequences.svh      # base / normal / fast / slow / burst 시퀀스
+│   │   ├── agent/
+│   │   │   ├── uart_driver.svh         # UART 드라이버 (baud 오차 주입)
+│   │   │   ├── uart_monitors.svh       # mon_rx, mon_tx, mon_cmd
+│   │   │   └── uart_agents.svh         # agt_rx, agt_tx, agt_cmd
+│   │   ├── env/
+│   │   │   ├── uart_scoreboard.svh     # Loopback 비교, 명령 판독, tolerance 집계
+│   │   │   ├── uart_coverage.svh       # 기능 커버리지 (6개 covergroup)
+│   │   │   └── uart_env.svh            # Agent - Scoreboard - Coverage 연결
+│   │   ├── tests/
+│   │   │   └── uart_tests.svh          # 5개 UVM 테스트 (Factory type override)
+│   │   └── tb_uart.sv                  # Top 모듈 (DUT 연결, config_db, run_test)
+│   ├── log/                            # 테스트 로그 및 SUMMARY.md
+│   ├── filelist.f
+│   └── Makefile
 ├── img/
 ├── UART_Loopback_UVM_Presentation.pdf  # 발표 자료
 └── README.md

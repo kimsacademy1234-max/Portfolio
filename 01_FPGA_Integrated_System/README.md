@@ -87,7 +87,7 @@ Basys-3 보드 하나에 시계 · 스톱워치 · 타이머, 초음파 거리 �
 | 디바운스 | 4 kHz x 8샘플 = 2 ms | 1.5 ms 누름은 무시, 2.25 ms는 통과 (TB B3에서 확인) |
 | SR04 | 0 ~ 400 cm, 측정 주기 60 ms | 데이터시트 58 us/cm, 400 cm면 echo 23.2 ms, 30 ms 동안 응답이 없으면 오류 |
 | DHT11 | 시작 LOW 18 ms, 40비트, 체크섬 mod 256 | 데이터시트, 전원 후 1초 · 측정 간격 2초 대기 |
-| FIFO | RX 8, TX 64 | 가장 긴 응답 한 줄이 13 B (`HH:MM:SS.CC` + CR LF) <!-- TODO: 깊이를 이렇게 정한 실제 이유 보강 --> |
+| FIFO | RX 8, TX 64 | RX는 9600 bps 수신 대비 디코더가 100 MHz로 즉시 pop해 8 B로 충분 / TX는 최장 1줄 13 B (`HH:MM:SS.CC` + CR LF), `/auto all` 5줄 연속 출력(약 50 B)을 stall 없이 수용 |
 
 ### 16배 오버샘플링을 고른 이유
 
@@ -204,10 +204,10 @@ tb_A_reset.sv ~ tb_L_integration.sv   # 하네스는 그대로 두고 시나리�
 | G7 | `/off` 오타 뒤 정상 `/off`도 계속 ERROR | 오류 처리에서 레지스터 하나를 안 지움 | 오류 때 0으로 |
 | G3, D7, E6, J14 | `/set` 옵션 비교 없음, 랩 값 전송, 안 보이는 자리 설정, 습도 100 표시 | | 각각 수정 |
 
-* **문제**: 설계자가 만든 통합 TB는 전부 PASS였는데, 스펙으로 작성한 그룹 TB에서 8건이 FAIL
-* **원인**: 설계자 TB의 시나리오에 그 상황이 없었음
+* **문제**: 설계자가 만든 통합 TB는 전부 PASS였는데, 스펙 기반으로 작성한 그룹 TB(v2, 10/31)에서 8건이 스펙 불일치(`ISSUE`)로 검출됨
+* **원인**: 설계자 TB의 시나리오에 경계 조건·연속 요청·오류 복구 상황이 빠져 있었음
 * **해결**: 파일 5개, 8곳 수정. 보드에서는 ILA (L6)와 PC 쪽 UART 시각 기록 (H7, H9)으로 수정 전후 확인
-* **결과**: 297 → 305 / 305 PASS, WNS +0.320 → +1.442 ns, LUT 1,489 → 1,476
+* **결과**: v2 297 정상 PASS + 8 ISSUE → **v3 305 / 305 PASS (ISSUE 0)**, WNS +0.320 → +1.442 ns, LUT 1,489 → 1,476
 
 ---
 
@@ -251,7 +251,12 @@ tb_A_reset.sv ~ tb_L_integration.sv   # 하네스는 그대로 두고 시나리�
 
 ---
 
-## 📁 파일 구조
+## 📁 파일 구조 및 주요 코드 바로가기
+
+* **담당 RTL**: [`merge_final_top.v`](FPGA_Integrated_System.srcs/sources_1/new/merge_final_top.v) · [`02_UART_ASCII_DECODER.sv`](FPGA_Integrated_System.srcs/sources_1/new/UART/02_UART_ASCII_DECODER.sv) · [`01_UART_CONTROLLER.sv`](FPGA_Integrated_System.srcs/sources_1/new/UART/01_UART_CONTROLLER.sv) · [`uart_top.v`](FPGA_Integrated_System.srcs/sources_1/new/UART/uart_top.v)
+* **검증 TB**: [`tb_merge_harness.sv`](FPGA_Integrated_System.srcs/sim_1/new/tb_merge_harness.sv) · [`group/` (tb_A ~ tb_L)](FPGA_Integrated_System.srcs/sim_1/new/group)
+* **제약 파일 / 문서**: [`merge_final_top.xdc`](FPGA_Integrated_System.srcs/constrs_1/new/merge_final_top.xdc) · [`tb_scenario.md`](docs/tb_scenario.md) · [`TB_RESULT_SUMMARY_1031.md`](docs/TB_RESULT_SUMMARY_1031.md)
+
 ```
 01_FPGA_Integrated_System/
 ├── FPGA_Integrated_System.srcs/

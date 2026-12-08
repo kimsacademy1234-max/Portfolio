@@ -1,77 +1,131 @@
 <div align="center">
 
-# 👋 Hi, I'm Ahnsung Jung
-<!-- TODO: confirm the English spelling of your name -->
+# 정안성 (Ahnsung Jung)
 
-### RTL Design • Verification • FPGA
+### RTL 설계 · FPGA 시스템 · UVM 검증
+
+스펙 수치를 계산으로 먼저 확정하고, 시뮬레이션(SystemVerilog · UVM) · 버그 주입 · FPGA 실물 보드로 검증하는 디지털 회로 설계·검증 엔지니어입니다.
 
 </div>
 
 ---
 
-## 🚀 About Me
-I design digital logic in Verilog / SystemVerilog and verify it with my own testbenches and UVM.
-I like to fix spec numbers by calculation first (oversampling ratio, debounce time, sensor timing), then check them in simulation and on the board.
-I also test my testbenches by injecting bugs on purpose, to see what they catch and what they miss.
-<!-- TODO: one line about how you used AI tools in these projects -->
-<!-- TODO: education / training course -->
+## 💼 경력 및 학력
+
+| 구분 | 기관 / 회사 | 기간 · 내용 |
+|---|---|---|
+| **인턴** | **삼성전자 S.LSI 사업부 IP개발팀** | 4개월 · MIPI D-PHY TX/RX RTL 설계 |
+| **인턴** | **다이나믹 디자인** | 1개월 · I2C Master/Slave RTL 설계 |
+| **교육** | **대한상공회의소 시스템 반도체 설계 2기** | 7개월 (교육 중) · Verilog · SystemVerilog · UVM · FPGA 프로젝트 |
+| **학력** | **한양대학교** | 융합전자공학과 |
 
 ---
 
-## 🧰 Tech Stack
+## 🎯 핵심 역량 및 작업 방식
 
-### HDL / Verification
+* **스펙 기반 정량 설계**: UART 오버샘플링 배수, 디바운스 시간, 센서 타임아웃 등을 계산으로 먼저 고정한 뒤 RTL과 테스트벤치 경계값에 일관되게 반영합니다.
+* **독립 기대값 & TB 역검증**: DUT 동작이 아닌 스펙 표에서 기대값을 도출하고, 의도적 버그 주입(9/9 검출)으로 테스트벤치 자체의 검증력을 확인합니다.
+* **UVM 제약 랜덤 & 이론-측정 대조**: 제약 랜덤 시퀀스와 관측 기반 기능 커버리지(6개 covergroup 100%)를 구축해 이론상 baud 허용 오차와 실측 경계를 비교·검증합니다.
+* **AI 툴 활용 검증 자동화**: 스펙과 경계 조건을 직접 정의한 뒤 AI 툴을 활용해 기능·결함 주입 검증 케이스와 문서를 빠르게 확장하고, 모든 시뮬레이션 결과·파형·RTL 수정은 직접 검토해 반영합니다.
+
+---
+
+## ⭐ 대표 프로젝트
+
+### 1. [UART 명령 기반 멀티센서 · 타이머 통합 시스템 (Basys-3)](01_FPGA_Integrated_System/README.md)
+> `2026.10.20 ~ 11.02` · 4인 팀 · **담당: UART 디코더/컨트롤러 설계, Top 통합(`merge_final_top`), 그룹 TB(A~L)**
+
+* 스톱워치 · 시계 · 타이머 + HC-SR04 초음파 + DHT11 온습도를 Basys-3 1대에 통합하고 PC UART 명령으로 제어
+* 스펙 기반 그룹 TB 12종(92개 시나리오) 구축 → 설계자 TB가 놓친 결함 8건 검출 및 수정(**305 / 305 PASS**, ILA · PC 타임스탬프 보드 확인)
+* 의도적 버그 주입 **9 / 9 검출**, 타이밍 개선 **WNS +0.320 → +1.442 ns @ 100 MHz** (LUT 1,476 / FF 738)
+* 바로가기: [상세 README](01_FPGA_Integrated_System/README.md) · [Top RTL](01_FPGA_Integrated_System/FPGA_Integrated_System.srcs/sources_1/new/merge_final_top.v) · [UART 컨트롤러](01_FPGA_Integrated_System/FPGA_Integrated_System.srcs/sources_1/new/UART/01_UART_CONTROLLER.sv) · [그룹 TB](01_FPGA_Integrated_System/FPGA_Integrated_System.srcs/sim_1/new/group) · [발표 PDF](01_FPGA_Integrated_System/Team4_Final.pdf)
+
+<p align="center">
+  <img src="01_FPGA_Integrated_System/img/top_block.png" width="88%" alt="FPGA 통합 시스템 Top 블록 다이어그램">
+</p>
+
+---
+
+### 2. [UART Loopback + ASCII 명령 디코더 UVM 검증](02_UART_Loopback_UVM/README.md)
+> `2026.11.25 ~ 11.30` · 개인 · **담당: UVM 1.2 환경 설계 · 구현, 커버리지 · baud 오차 정량 분석**
+
+* 직접 설계한 16배 오버샘플링 UART RX · FIFO · ASCII 디코더 · TX 에코 경로를 Synopsys VCS + UVM 1.2로 재검증
+* 1바이트 트랜잭션 기반 모듈형 환경(`seq / agent / env / tests`) 및 6개 covergroup 구축 → **기능 커버리지 100% 달성**, `UVM_ERROR 0`
+* 이론상 허용 baud 오차(FASTER 4.86%, SLOWER 6.25%)를 0.5% 단위 스윕으로 실측(4.5% / 6.0% 무결함, 5.0% / 6.5% 첫 fail)해 설계 마진 입증
+* 바로가기: [상세 README](02_UART_Loopback_UVM/README.md) · [Scoreboard](02_UART_Loopback_UVM/uart_loopback_uvm/tb/env/uart_scoreboard.svh) · [Coverage](02_UART_Loopback_UVM/uart_loopback_uvm/tb/env/uart_coverage.svh) · [Makefile](02_UART_Loopback_UVM/uart_loopback_uvm/Makefile) · [결과 요약](02_UART_Loopback_UVM/uart_loopback_uvm/log/SUMMARY.md) · [발표 PDF](02_UART_Loopback_UVM/UART_Loopback_UVM_Presentation.pdf)
+
+<p align="center">
+  <img src="02_UART_Loopback_UVM/img/baud_tolerance.png" width="82%" alt="UART RX Baud 허용 오차 이론 vs UVM 실측">
+</p>
+
+---
+
+## 📂 추가 프로젝트
+
+| 프로젝트 | 기간 | 담당 및 핵심 성과 | 기술 스택 |
+|---|---|---|---|
+| [**저전력 온디바이스 AI 영유아 위험 알림**](03_OnDevice_AI_Baby_Alert/README.md) | 2026.09.22 ~ 09.29 | 모델 5종 비교, 4상태 전력 관리 FSM · 움직임 게이팅 · DVFS 구현, PMIC 실측 평균 전력 **4.61 → 2.01 W (-56%)** · TFLite → LiteRT 전환으로 INT8 에너지 **1/4 절감** | `Python` `YOLO` `LiteRT` `Raspberry Pi 5` |
+| [**스톱워치 · 시계 · 타이머 (MINI)**](04_MINI_Stopwatch_Watch_Timer/README.md) | 2026.10.13 ~ 10.18 | FND 컨트롤러 점멸 설계(`SW2_FND_CONTROLLER`), AI 툴 활용 기능·결함 주입 TB(21종) 작성, 기능별 100 Hz tick 분리로 첫 tick 오차(최대 10 ms) 제거 | `Verilog` `SystemVerilog` `FSM` `Vivado` `Basys-3` |
+
+---
+
+## 🧰 기술 스택
+
+**HDL & Verification**
+
 ![Verilog](https://img.shields.io/badge/Verilog-E32029?style=for-the-badge&logoColor=white)
 ![SystemVerilog](https://img.shields.io/badge/SystemVerilog-0079C1?style=for-the-badge&logoColor=white)
-![UVM](https://img.shields.io/badge/UVM_1.2-FF7F00?style=for-the-badge&logoColor=white)
+![UVM 1.2](https://img.shields.io/badge/UVM_1.2-FF7F00?style=for-the-badge&logoColor=white)
 
-### Programming & Tools
+**EDA Tools & Programming**
+
 ![Vivado](https://img.shields.io/badge/Vivado-D32126?style=for-the-badge&logo=amd&logoColor=white)
-![VCS](https://img.shields.io/badge/Synopsys_VCS-000000?style=for-the-badge&logoColor=white)
+![Synopsys VCS](https://img.shields.io/badge/Synopsys_VCS-000000?style=for-the-badge&logoColor=white)
 ![Verdi](https://img.shields.io/badge/Verdi-1E1E1E?style=for-the-badge&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
 
-### Boards
-![Basys3](https://img.shields.io/badge/Basys3_(Artix--7)-0066CC?style=for-the-badge&logoColor=white)
+**Hardware & Interfaces**
+
+![Basys-3](https://img.shields.io/badge/Basys3_(Artix--7)-0066CC?style=for-the-badge&logoColor=white)
 ![Raspberry Pi 5](https://img.shields.io/badge/Raspberry_Pi_5-A22846?style=for-the-badge&logo=raspberrypi&logoColor=white)
-
----
-
-## 🎯 Interests
-* RTL design and spec-based verification
-* UVM testbench architecture and coverage
-* Serial interfaces (UART) and sensor interfacing on FPGA
-
----
-
-## 📌 Main Projects
-
-| Project | Description | Skills |
-|---|---|---|
-| [**UART Multi-Sensor & Timer System**](01_FPGA_Integrated_System/README.md) ⭐ | Stopwatch / watch / timer, SR04 and DHT11 on one Basys-3, controlled by UART commands. 12 group TBs, 305 / 305 checks pass, 9 / 9 injected bugs caught | `Verilog` `SystemVerilog` `UART` `FSM` `Vivado` |
-| [**UART Loopback UVM Verification**](02_UART_Loopback_UVM/README.md) | UVM re-verification of my UART decoder. Functional coverage 100 %, baud tolerance measured against theory | `SystemVerilog` `UVM` `VCS` `Verdi` |
-
----
-
-## ✔️ Projects
-
-| Project | Period | Description | Skills |
-|---|---|---|---|
-| [UART Multi-Sensor & Timer System](01_FPGA_Integrated_System/README.md) | 2026.10.20 ~ 11.02 | UART decoder / controller, top integration, group TBs | `Verilog` `UART` `TB` |
-| [UART Loopback UVM](02_UART_Loopback_UVM/README.md) | 2026.11.25 ~ 11.30 | constrained random, coverage, baud tolerance | `UVM` `VCS` |
-| [On-Device AI Baby Hazard Alert](03_OnDevice_AI_Baby_Alert/README.md) | 2026.09.22 ~ 09.29 | YOLO on Raspberry Pi 5, 4-state power management, -56 % power | `Python` `YOLO` `LiteRT` |
-| [Stopwatch / Watch / Timer (MINI)](04_MINI_Stopwatch_Watch_Timer/README.md) | 2026.10.13 ~ 10.18 | FND blink, per-function 100 Hz tick for exact start | `Verilog` `FSM` `FND` |
+![UART](https://img.shields.io/badge/UART-4B5563?style=for-the-badge&logoColor=white)
+![I2C](https://img.shields.io/badge/I2C-4B5563?style=for-the-badge&logoColor=white)
+![MIPI D-PHY](https://img.shields.io/badge/MIPI_D--PHY-4B5563?style=for-the-badge&logoColor=white)
 
 ---
 
 ## 📫 Contact
-* GitHub: [kimsacademy1234-max](https://github.com/kimsacademy1234-max)
-<!-- TODO: add a public contact (email) if you want one here -->
 
-<div align="center">
+* **Email**: [kimsacademy1234@gmail.com](mailto:kimsacademy1234@gmail.com)
+* **GitHub**: [kimsacademy1234-max](https://github.com/kimsacademy1234-max)
 
-**Thanks for visiting 👋**
+---
 
-</div>
+<details>
+<summary>📎 별첨: 추후 보강 자료 체크리스트 (반영 후 이 블록 삭제)</summary>
+
+### 1. `01_FPGA_Integrated_System`
+- [ ] **Basys-3 실물 동작 사진 / GIF** (FND 표시, SR04·DHT11 연결 모습) → `01_FPGA_Integrated_System/img/` 추가 후 README 삽입
+- [ ] **ILA 파형 캡처** (v2 → v3 `L6` 캐리 경계 스냅샷 수정 전/후 등) → `01_FPGA_Integrated_System/img/` 추가 후 트러블슈팅 섹션 삽입
+- [ ] **XSim 대표 파형 캡처** (`.wcfg`만으로는 GitHub에서 미리보기 불가하므로 핵심 시나리오 1~2장 `.png` 추가)
+
+### 2. `02_UART_Loopback_UVM`
+- [ ] **VCS 환경 재컴파일 및 전체 테스트 확인**:
+  ```bash
+  cd 02_UART_Loopback_UVM/uart_loopback_uvm
+  make comp
+  make run_all
+  ```
+- [ ] **`05_burst_test.log` 갱신**: `uart_burst_test`로 재실행한 로그로 교체 후 `uart_loopback_uvm/log/SUMMARY.md` 각주 제거
+- [ ] **코드 커버리지 수치 및 캡처 추가**: `make cov_report` 실행 후 URG 리포트(line / cond / FSM / branch / toggle) 수치와 Verdi 파형·커버리지 캡처를 `02_UART_Loopback_UVM/img/` 및 README에 반영
+
+### 3. `04_MINI_Stopwatch_Watch_Timer`
+- [ ] **XSim 대표 파형 캡처** (100 Hz tick 분리 전/후 첫 10 ms 측정 또는 FND 커서 점멸 파형) → `04_MINI_Stopwatch_Watch_Timer/img/` 추가 후 README 삽입
+
+### 4. 공통 (선택)
+- [ ] LinkedIn 또는 기술 블로그가 있다면 Contact 섹션에 추가
+- [ ] 위 보강 작업 완료 후 이 `<details>` 별첨 블록 삭제
+
+</details>

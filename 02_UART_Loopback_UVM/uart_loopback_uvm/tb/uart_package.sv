@@ -1,10 +1,11 @@
 
 
-//test 목록 
-// base_uart_test
-// uart_fast_test
-// uart_slow_test
-// uart_burst_test
+// 테스트 목록:
+//   base_uart_test   (FASTER / NORMAL / SLOWER 혼합)
+//   uart_normal_test (NORMAL baud, interval 0~65)
+//   uart_fast_test   (FASTER 0.0~10.0 %, 0.5 % 간격)
+//   uart_slow_test   (SLOWER 0.0~10.0 %, 0.5 % 간격)
+//   uart_burst_test  (NORMAL baud, interval = 0 연속 전송)
 
 
 
@@ -17,7 +18,7 @@ package uart_package;
 
 	parameter BAUD_TIME = 100_000_000/9600*10;
 
-	// 보드레이트 오차는 고정 BAUD_PERCENT 대신 seq_item 의 rand baud_pct (0 ~ 10 %, 1 % 간격) 로 정함
+	// 보드레이트 오차는 seq_item 의 rand baud_x10 (0.0 ~ 10.0 %, 0.5 % 간격) 로 정함
 
 
 	typedef enum bit[1:0] {FASTER,NORMAL,SLOWER} kind_e;

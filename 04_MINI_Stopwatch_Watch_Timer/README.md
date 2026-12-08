@@ -3,7 +3,7 @@
 ## 📅 프로젝트 정보
 * **진행 기간**: 2026.10.13 ~ 2026.10.18 (1주, 4인 팀)
 * **설계 대상**: 스위치로 스톱워치 · 시계 · 타이머를 골라 4자리 FND에 표시하는 시계. 이후 [FPGA 통합 시스템](../01_FPGA_Integrated_System/README.md)의 `WTS` 블록이 됨
-* **담당**: FND 컨트롤러 점멸 (`SW2_FND_CONTROLLER`) <!-- TODO: 검증 작업도 담당했다면 추가 -->
+* **담당**: FND 컨트롤러 점멸 설계 (`SW2_FND_CONTROLLER`), AI 툴을 활용한 기능 · 결함 주입 검증 케이스 작성
 * **기술 스택**: `Verilog` `SystemVerilog` `Vivado 2022.2` `XSim` `Basys-3 (Artix-7)`
 * **발표 자료**: [Team4_MINI_Presentation.pdf](Team4_MINI_Presentation.pdf)
 
@@ -77,6 +77,7 @@
 
 * 시간을 줄이지 않고 실제 100 MHz 클럭으로 시뮬레이션했습니다. 경계값은 바로 앞 값을 미리 넣어 두고 실제 tick으로 넘어가게 했습니다.
 * 폴더마다 `fnd_monitor.sv`가 있습니다. `fnd_com` / `fnd_font` 핀을 `12.34` 같은 문자열로 되돌려 참조 모델과 비교하고, 자리별 고스팅 시간을 잽니다.
+* **AI 활용 검증**: 스펙과 경계 조건을 정리한 뒤 AI 툴을 활용해 기능·결함 주입(`defect_1 ~ 4`) 테스트 케이스를 빠르게 확장하고, 모든 시뮬레이션 결과와 파형은 직접 검토해 RTL 수정까지 연결했습니다.
 
 ---
 
@@ -115,7 +116,11 @@ FF 42개 (tick 생성기 2개)를 더 쓰고 정확한 시간을 얻는 쪽으�
 
 ---
 
-## 📁 파일 구조
+## 📁 파일 구조 및 주요 코드 바로가기
+
+* **핵심 RTL**: [`SW2_FND_CONTROLLER.v`](Stopwatch_Watch_Timer.srcs/sources_1/new/SW2_FND_CONTROLLER.v) · [`tick_gen_100hz_run.v`](Stopwatch_Watch_Timer.srcs/sources_1/new/tick_gen_100hz_run.v) · [`stopwatch_watch.v`](Stopwatch_Watch_Timer.srcs/sources_1/new/stopwatch_watch.v)
+* **검증 TB**: [`sim_1/new/`](Stopwatch_Watch_Timer.srcs/sim_1/new) (기능 TB 17종 + 결함 주입 TB 4종)
+
 ```
 04_MINI_Stopwatch_Watch_Timer/
 ├── Stopwatch_Watch_Timer.srcs/

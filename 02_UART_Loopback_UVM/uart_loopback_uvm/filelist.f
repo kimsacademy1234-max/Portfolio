@@ -1,12 +1,15 @@
 // ============================================================
-//  filelist.f : 02_uart_loop_back
-//  이 폴더에서 실행 :
-//    vcs -full64 -sverilog -f filelist.f -top tb_uart_loopback_top -debug_access+all -kdb -l comp.log
-//    ./simv -l sim.log
+//  filelist.f : UART Loopback + ASCII Decoder UVM Testbench
+//  실행 예시 (Makefile 참고):
+//    make comp
+//    make run TEST=uart_normal_test
 // ============================================================
 
-// ---------------- package (먼저 컴파일)
++incdir+./tb
+
+// ---------------- Package & Interface (먼저 컴파일)
 ./tb/uart_package.sv
+./tb/uart_interface.sv
 
 // ---------------- RTL
 ./rtl/b_tick_gen.sv
@@ -16,5 +19,5 @@
 ./rtl/02_UART_ASCII_DECODER.sv
 ./rtl/uart_loopback_top.sv
 
-// ---------------- TB
+// ---------------- UVM Testbench Top
 ./tb/tb_uart.sv

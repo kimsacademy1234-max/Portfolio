@@ -60,6 +60,20 @@
 
 ---
 
+### 3. [RV32I Single-Cycle CPU 설계 · 경계값 검증 · 합성 분석](05_RV32I_Single_Cycle_CPU/README.md)
+> `2026.12` · 개인 · **담당: RV32I 37개 명령 RTL 설계, 경계값 · C 프로그램 자동 비교 검증, Vivado 합성 분석**
+
+* RV32I 기본 명령 40개 중 **37개**를 Single-Cycle(`CPI = 1`) 32-bit 데이터패스(`RV32I_CPU`, `INSTRUCTION_MEM`, `DATA_MEMORY`)로 구현
+* 9종 명령어 타입 경계값 테스트(`type_test.c`, **PASS 453 / FAIL 0**) + 실제 C 프로그램(`func.c` `bubble_sort · swap · lui`, **449 cycle / FAIL 0**) 매 명령 `register · memory · PC` 자동 비교 및 Verdi 파형 검증
+* Vivado(`Basys-3 / XC7A35T`) 합성 트러블슈팅 5건 분석: Data memory 4-byte bank 분리로 전체 LUT **11,492 → 936 (-92%)** 절감, RISC-V `imm` 비트 배치의 MUX 입력 절감(**98 → 70, LUT 43 → 38, -12%**) 실측 검증
+* 바로가기: [상세 README](05_RV32I_Single_Cycle_CPU/README.md) · [CPU RTL](05_RV32I_Single_Cycle_CPU/rtl/RV32I_CPU.sv) · [자동 비교 TB](05_RV32I_Single_Cycle_CPU/sim/tb_RV32I_TOP.sv) · [func.c](05_RV32I_Single_Cycle_CPU/sw/func/func.c) · [경계값 로그](05_RV32I_Single_Cycle_CPU/sim/type_test_sim.log) · [검증 스펙](05_RV32I_Single_Cycle_CPU/docs/RV32I_CPU_Verification_Spec.xlsx)
+
+<p align="center">
+  <img src="05_RV32I_Single_Cycle_CPU/img/func_c_full_waveform.png" width="88%" alt="RV32I func.c 전체 실행 파형 (ra/sp/s0 및 MAIN STACK)">
+</p>
+
+---
+
 ## 📂 추가 프로젝트
 
 | 프로젝트 | 기간 | 담당 및 핵심 성과 | 기술 스택 |
@@ -88,6 +102,7 @@
 
 **Hardware & Interfaces**
 
+![RISC-V RV32I](https://img.shields.io/badge/RISC--V_(RV32I)-283272?style=for-the-badge&logoColor=white)
 ![Basys-3](https://img.shields.io/badge/Basys3_(Artix--7)-0066CC?style=for-the-badge&logoColor=white)
 ![Raspberry Pi 5](https://img.shields.io/badge/Raspberry_Pi_5-A22846?style=for-the-badge&logo=raspberrypi&logoColor=white)
 ![UART](https://img.shields.io/badge/UART-4B5563?style=for-the-badge&logoColor=white)

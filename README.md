@@ -61,7 +61,7 @@
 ---
 
 ### 3. [RV32I Single-Cycle CPU 설계 · 경계값 검증 · 합성 분석](05_RV32I_Single_Cycle_CPU/README.md)
-> `2026.12` · 개인 · **담당: RV32I 37개 명령 RTL 설계, 경계값 · C 프로그램 자동 비교 검증, Vivado 합성 분석**
+> `2026.12.08 ~ 12.14` · 개인 · **담당: RV32I 37개 명령 RTL 설계, 경계값 · C 프로그램 자동 비교 검증, Vivado 합성 분석**
 
 * RV32I 기본 명령 40개 중 **37개**를 Single-Cycle(`CPI = 1`) 32-bit 데이터패스(`RV32I_CPU`, `INSTRUCTION_MEM`, `DATA_MEMORY`)로 구현
 * 9종 명령어 타입 경계값 테스트(`type_test.c`, **PASS 453 / FAIL 0**) + 실제 C 프로그램(`func.c` `bubble_sort · swap · lui`, **449 cycle / FAIL 0**) 매 명령 `register · memory · PC` 자동 비교 및 Verdi 파형 검증

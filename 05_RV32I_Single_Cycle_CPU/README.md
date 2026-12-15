@@ -1,7 +1,7 @@
 # RV32I Single-Cycle CPU 설계 · 경계값 검증 · 합성 분석
 
 ## 📅 프로젝트 정보
-* **진행 기간**: 2026.12 (개인)
+* **진행 기간**: 2026.12.08 ~ 12.14 (개인)
 * **설계 대상**: 32-bit RISC-V (`RV32I`) Single-Cycle 프로세서 (기본 정수 명령어 40개 중 37개 구현)
 * **기술 스택**: `SystemVerilog` `RISC-V (RV32I)` `riscv64-unknown-elf-gcc` `Synopsys VCS` `Verdi` `Vivado 2020.2 (Basys-3 / XC7A35T)`
 * **검증 스펙 문서**: [RV32I_CPU_Verification_Spec.xlsx](docs/RV32I_CPU_Verification_Spec.xlsx)

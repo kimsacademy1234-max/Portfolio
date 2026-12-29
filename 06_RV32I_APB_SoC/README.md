@@ -5,7 +5,7 @@
 * **설계 대상**: RV32I Multi-Cycle CPU에 RAM · GPO · GPI · GPIO · FND · UART를 APB로 연결하고 C 펌웨어로 구동하는 SoC
 * **담당**: FND 페리페럴 (`APB_FND`) RTL · C 펌웨어 · SoC 통합 검증, CPU 타이밍 · 면적 개선 (v1 → v3), 트러블슈팅
 * **기술 스택**: `SystemVerilog` `AMBA 3 APB` `RISC-V (RV32I)` `C` `riscv64-unknown-elf-gcc` `Vivado 2020.2` `XSim` `SVA` `Basys-3 (XC7A35T)`
-* **발표 자료**: [5조_RV32I_APB_1229.pdf](발표자료/5조_RV32I_APB_1229.pdf) (담당 부분: 40 ~ 55쪽, 부록 57 ~ 68쪽 · 90 ~ 102쪽) · [Troubleshooting_FND_O1_ROM.pdf](발표자료/Troubleshooting_FND_O1_ROM.pdf)
+* **발표 자료**: [5조_RV32I_APB_1229.pdf](발표자료/5조_RV32I_APB_1229.pdf) (담당 부분: 40 ~ 55쪽, 부록 57 ~ 68쪽 · 90 ~ 102쪽) · [Troubleshooting_CPU_Timing_Area.pdf](발표자료/Troubleshooting_CPU_Timing_Area.pdf) · [Troubleshooting_FND_O1_ROM.pdf](발표자료/Troubleshooting_FND_O1_ROM.pdf)
 * **바로가기**: [트러블슈팅 요약](#ts) · [1. 타이밍 위반](#ts1) · [2. LUT 58 % 사용](#ts2) · [3. FND 소등 · CPU 정지](#ts3)
 
 | WNS (100 MHz) | 최대 주파수 | LUT | FF | SoC 통합 시험 |
@@ -65,10 +65,12 @@ https://github.com/user-attachments/assets/9b90b589-42e5-48a2-8da5-1a0e0beaa75b
 | **4** | **FND (담당)** | `0x2000_3000` | 4자리 7-segment |
 | 5 | UART | `0x2000_4000` | 송수신, FIFO 각 32 byte, 9600 baud |
 
-<details>
-<summary>CPU · APB Requester 상세 블록도 (v3)</summary>
+### RV32I CPU (v3)
 
 ![RV32I_CPU 상세 블록도](img/block/RV32I_CPU_Block_Diagram_Detail.png)
+
+<details>
+<summary>APB Requester 상세 블록도</summary>
 
 ![APB_REQUESTER 상세 블록도](img/block/APB_REQUESTER_Block_Diagram_Detail.png)
 
@@ -86,7 +88,7 @@ https://github.com/user-attachments/assets/9b90b589-42e5-48a2-8da5-1a0e0beaa75b
 | [2](#ts2) | LUT 58.3 % 사용 | 256 byte Data RAM이 FF 2,048개와 큰 MUX로 합성 | byte 단위 4 bank로 분할해 LUTRAM으로 전환 | LUT 12,128 → **1,964** (v2) |
 | [3](#ts3) | 보드에서 FND 전체 소등, CPU 정지 | `-O1`이 만든 점프 표를 ROM에서 `lw`로 읽으려다 무한 대기 | `-O0`으로 ROM과 비트스트림 재생성 | 보드 정상 표시, 시뮬레이션 **16개 항목 통과** |
 
-발표 자료: 타이밍 · 면적은 [발표 PDF](발표자료/5조_RV32I_APB_1229.pdf) 46 ~ 54쪽과 90 ~ 102쪽, FND 소등은 [별도 리포트 (3쪽)](발표자료/Troubleshooting_FND_O1_ROM.pdf)
+리포트: CPU 타이밍 · 면적은 [발표 PDF 발췌 (22쪽)](발표자료/Troubleshooting_CPU_Timing_Area.pdf), FND 소등은 [별도 리포트 (3쪽)](발표자료/Troubleshooting_FND_O1_ROM.pdf)
 
 ### 버전별 결과 (v1 → v3)
 
@@ -619,5 +621,5 @@ alu_op_t q_alu_control;     // XSim 실행용
 │   ├── block/ · fnd/     # 블록도, FND 파형과 보드 사진
 │   ├── timing/ · vivado/ # critical path, 버전별 구조, Vivado Report
 │   └── evidence/         # 구간별 지연 근거, 버전별 비교 파형
-└── 발표자료/             # 발표 PDF, FND 트러블슈팅 리포트
+└── 발표자료/             # 발표 PDF, CPU · FND 트러블슈팅 리포트
 ```

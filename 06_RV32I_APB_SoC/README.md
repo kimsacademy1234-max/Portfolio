@@ -21,7 +21,8 @@
 
 ### 🎬 보드 시연 (1분)
 
-[![보드 시연 영상]]
+![보드 시연 영상]
+
 https://github.com/user-attachments/assets/9b90b589-42e5-48a2-8da5-1a0e0beaa75b
 
 

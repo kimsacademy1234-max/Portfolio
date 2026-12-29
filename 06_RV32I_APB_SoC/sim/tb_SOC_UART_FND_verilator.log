@@ -1,0 +1,20 @@
+%Warning: ./rv32i_instr.rom:0: $readmem file not found
+ROM : ../rtl/rv32i_instr.rom
+SIM_FAST : delay 2 곳 단축
+12:00:00[  12.494 ms] SEC   SW=f4 CTR=f4  FND=c0c0c0f9  UART_BUF=----  IDR=0c000001
+
+[  22.498 ms] HOUR  SW=f6 CTR=f6  FND=f9a4c0c0  UART_BUF=----  IDR=0c000002
+push
+[  32.478 ms] PUSH  SW=f5 CTR=f5  FND=8cc19289  UART_BUF=----  IDR=2d2d2d2d
+[  42.478 ms] EMPT  SW=f5 CTR=f5  FND=86bf8c87  UART_BUF=----  IDR=2d2d2d2d
+---1
+[  53.519 ms] RX_1  SW=f5 CTR=f5  FND=bfbfbff9  UART_BUF=---1  IDR=2d2d2d31
+--12
+[  64.561 ms] RX_2  SW=f5 CTR=f5  FND=bfbff9a4  UART_BUF=--12  IDR=2d2d3132
+-123
+[  75.602 ms] RX_3  SW=f5 CTR=f5  FND=bff9a4b0  UART_BUF=-123  IDR=2d313233
+1234
+[  86.644 ms] RX_4  SW=f5 CTR=f5  FND=f9a4b099  UART_BUF=1234  IDR=31323334
+[  96.646 ms] BACK  SW=f4 CTR=f4  FND=c0c0c090  UART_BUF=1234  IDR=0c000009
+- tb_SOC_UART_FND.sv:259: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01

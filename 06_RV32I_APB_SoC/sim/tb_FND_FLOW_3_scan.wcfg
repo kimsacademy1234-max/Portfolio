@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wave_config>
+   <wave_state>
+   </wave_state>
+   <db_ref_list>
+      <db_ref path="tb_FND_FLOW_behav.wdb" id="1">
+         <top_modules>
+            <top_module name="tb_FND_FLOW" />
+         </top_modules>
+      </db_ref>
+   </db_ref_list>
+   <zoom_setting>
+      <ZoomStartTime time="1000000000000fs"></ZoomStartTime>
+      <ZoomEndTime time="1375789473684fs"></ZoomEndTime>
+      <Cursor1Time time="6000000000000fs"></Cursor1Time>
+   </zoom_setting>
+   <column_width_setting>
+      <NameColumnWidth column_width="190"></NameColumnWidth>
+      <ValueColumnWidth column_width="100"></ValueColumnWidth>
+   </column_width_setting>
+   <WVObjectSize size="4" />
+   <wvobject fp_name="group0" type="group">
+      <obj_property name="label">INPUT</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <obj_property name="isExpanded"></obj_property>
+      <wvobject fp_name="/tb_FND_FLOW/gpi" type="array">
+         <obj_property name="ElementShortName">gpi</obj_property>
+         <obj_property name="ObjectShortName">gpi</obj_property>
+         <obj_property name="label">gpi[7:0]</obj_property>
+         <obj_property name="DisplayName">label</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+         <obj_property name="CustomSignalColor">#FFD700</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_FND_FLOW/rx" type="logic">
+         <obj_property name="ElementShortName">rx</obj_property>
+         <obj_property name="ObjectShortName">rx</obj_property>
+         <obj_property name="CustomSignalColor">#FFD700</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_FND_FLOW/DUT/U_APB_UART/rx_done" type="logic">
+         <obj_property name="ElementShortName">rx_done</obj_property>
+         <obj_property name="ObjectShortName">rx_done</obj_property>
+         <obj_property name="CustomSignalColor">#FFD700</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group1" type="group">
+      <obj_property name="label">FND</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <obj_property name="isExpanded"></obj_property>
+      <wvobject fp_name="/tb_FND_FLOW/DUT/U_APB_FND/U_FND_COMPLETER/CTR" type="array">
+         <obj_property name="ElementShortName">CTR</obj_property>
+         <obj_property name="ObjectShortName">CTR</obj_property>
+         <obj_property name="label">CTR[7:0]</obj_property>
+         <obj_property name="DisplayName">label</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+         <obj_property name="CustomSignalColor">#00FFFF</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_FND_FLOW/DUT/U_APB_FND/UART_SEL" type="logic">
+         <obj_property name="ElementShortName">UART_SEL</obj_property>
+         <obj_property name="ObjectShortName">UART_SEL</obj_property>
+         <obj_property name="CustomSignalColor">#00FFFF</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_FND_FLOW/DUT/U_APB_FND/U_FND_CONTROLER/UART_EN" type="logic">
+         <obj_property name="ElementShortName">UART_EN</obj_property>
+         <obj_property name="ObjectShortName">UART_EN</obj_property>
+         <obj_property name="CustomSignalColor">#00FFFF</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_FND_FLOW/DUT/U_APB_FND/U_FND_CONTROLER/U_FND_UART/Q_UART_DATA" type="array">
+         <obj_property name="ElementShortName">Q_UART_DATA</obj_property>
+         <obj_property name="ObjectShortName">Q_UART_DATA</obj_property>
+         <obj_property name="label">UART buffer</obj_property>
+         <obj_property name="DisplayName">label</obj_property>
+         <obj_property name="Radix">ASCIIRADIX</obj_property>
+         <obj_property name="CustomSignalColor">#00FFFF</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group2" type="group">
+      <obj_property name="label">SCAN</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <obj_property name="isExpanded"></obj_property>
+      <wvobject fp_name="/tb_FND_FLOW/DUT/U_APB_FND/tick_4khz" type="logic">
+         <obj_property name="ElementShortName">tick_4khz</obj_property>
+         <obj_property name="ObjectShortName">tick_4khz</obj_property>
+         <obj_property name="CustomSignalColor">#00FF00</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_FND_FLOW/DUT/U_APB_FND/U_FND_CONTROLER/FND_SEL" type="array">
+         <obj_property name="ElementShortName">FND_SEL</obj_property>
+         <obj_property name="ObjectShortName">FND_SEL</obj_property>
+         <obj_property name="label">FND_SEL[1:0]</obj_property>
+         <obj_property name="DisplayName">label</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+         <obj_property name="CustomSignalColor">#00FF00</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group3" type="group">
+      <obj_property name="label">OUTPUT</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <obj_property name="isExpanded"></obj_property>
+      <wvobject fp_name="/tb_FND_FLOW/fnd_com[3]" type="logic">
+         <obj_property name="ElementShortName">fnd_com[3]</obj_property>
+         <obj_property name="ObjectShortName">fnd_com[3]</obj_property>
+         <obj_property name="label">fnd_com[3]</obj_property>
+         <obj_property name="DisplayName">label</obj_property>
+         <obj_property name="CustomSignalColor">#FF80FF</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_FND_FLOW/fnd_com[2]" type="logic">
+         <obj_property name="ElementShortName">fnd_com[2]</obj_property>
+         <obj_property name="ObjectShortName">fnd_com[2]</obj_property>
+         <obj_property name="label">fnd_com[2]</obj_property>
+         <obj_property name="DisplayName">label</obj_property>
+         <obj_property name="CustomSignalColor">#FF80FF</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_FND_FLOW/fnd_com[1]" type="logic">
+         <obj_property name="ElementShortName">fnd_com[1]</obj_property>
+         <obj_property name="ObjectShortName">fnd_com[1]</obj_property>
+         <obj_property name="label">fnd_com[1]</obj_property>
+         <obj_property name="DisplayName">label</obj_property>
+         <obj_property name="CustomSignalColor">#FF80FF</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_FND_FLOW/fnd_com[0]" type="logic">
+         <obj_property name="ElementShortName">fnd_com[0]</obj_property>
+         <obj_property name="ObjectShortName">fnd_com[0]</obj_property>
+         <obj_property name="label">fnd_com[0]</obj_property>
+         <obj_property name="DisplayName">label</obj_property>
+         <obj_property name="CustomSignalColor">#FF80FF</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_FND_FLOW/fnd_font" type="array">
+         <obj_property name="ElementShortName">fnd_font</obj_property>
+         <obj_property name="ObjectShortName">fnd_font</obj_property>
+         <obj_property name="label">fnd_font[7:0]</obj_property>
+         <obj_property name="DisplayName">label</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+         <obj_property name="CustomSignalColor">#FF80FF</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_FND_FLOW/fnd_char" type="array">
+         <obj_property name="ElementShortName">fnd_char</obj_property>
+         <obj_property name="ObjectShortName">fnd_char</obj_property>
+         <obj_property name="label">fnd_char</obj_property>
+         <obj_property name="DisplayName">label</obj_property>
+         <obj_property name="Radix">ASCIIRADIX</obj_property>
+         <obj_property name="CustomSignalColor">#FF80FF</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+   </wvobject>
+</wave_config>

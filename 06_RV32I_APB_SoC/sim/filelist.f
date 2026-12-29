@@ -1,0 +1,15 @@
+../rtl/rv32i_pkg.sv
+../rtl/RV32I_CPU.sv
+../rtl/INSTRUCTION_MEM.sv
+../rtl/APB_REQUESTER.sv
+../rtl/APB_RAM.sv
+../rtl/GPO.sv
+../rtl/GPI.sv
+../rtl/APB_GPIO/apb_gpio.sv
+../rtl/watch_datapath.v
+../rtl/APB_FND.sv
+../rtl/APB_UART/fifo.sv
+../rtl/APB_UART/uart_rx.sv
+../rtl/APB_UART/uart_tx.sv
+../rtl/APB_UART/uart_top.sv
+../rtl/RV32I_TOP.sv

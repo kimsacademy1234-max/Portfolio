@@ -74,6 +74,20 @@
 
 ---
 
+### 4. [RV32I Multi-Cycle CPU 기반 APB SoC · 타이밍/면적 개선 (Basys-3)](06_RV32I_APB_SoC/README.md)
+> `2026.12.23 ~ 12.29` · 4인 팀 · **담당: FND 페리페럴(`APB_FND`) RTL · C 펌웨어 · SoC 통합 검증, CPU 타이밍 · 면적 개선**
+
+* RV32I Multi-Cycle CPU에 RAM · GPO · GPI · GPIO · FND · UART를 APB로 연결하고, C 펌웨어로 스위치 화면 제어 · 시계 · PC UART 통신을 보드에서 동작
+* critical path 분석으로 IR과 ALU 제어 신호 FF를 추가해 **WNS −1.171 → +1.023 ns @ 100 MHz**(최대 89.5 → 111.4 MHz), Data RAM 4 bank 분할로 **LUT 12,128 → 1,976 (-84%)** 절감
+* SoC 전체를 실행하는 자동 판정 TB(SVA 5종) **12 / 12 PASS**, 의도적 오류 주입 **4 / 4 검출**, `-O1` 점프 표로 인한 CPU 정지 원인 규명 및 해결
+* 바로가기: [상세 README](06_RV32I_APB_SoC/README.md) · [FND RTL](06_RV32I_APB_SoC/rtl/APB_FND.sv) · [CPU RTL](06_RV32I_APB_SoC/rtl/RV32I_CPU.sv) · [C 펌웨어](06_RV32I_APB_SoC/sw/rv32i_soc.c) · [통합 TB](06_RV32I_APB_SoC/sim/tb_FND_FLOW.sv) · [시연 영상](06_RV32I_APB_SoC/demo/APB_FND_Demo_1min.mp4) · [발표 PDF](06_RV32I_APB_SoC/발표자료/5조_RV32I_APB_1229.pdf)
+
+<p align="center">
+  <img src="06_RV32I_APB_SoC/img/timing/result_chart.png" width="88%" alt="RV32I APB SoC v1 · v2 · v3 타이밍 및 면적 개선 결과">
+</p>
+
+---
+
 ## 📂 추가 프로젝트
 
 | 프로젝트 | 기간 | 담당 및 핵심 성과 | 기술 스택 |
@@ -106,6 +120,7 @@
 ![Basys-3](https://img.shields.io/badge/Basys3_(Artix--7)-0066CC?style=for-the-badge&logoColor=white)
 ![Raspberry Pi 5](https://img.shields.io/badge/Raspberry_Pi_5-A22846?style=for-the-badge&logo=raspberrypi&logoColor=white)
 ![UART](https://img.shields.io/badge/UART-4B5563?style=for-the-badge&logoColor=white)
+![AMBA APB](https://img.shields.io/badge/AMBA_APB-4B5563?style=for-the-badge&logoColor=white)
 ![I2C](https://img.shields.io/badge/I2C-4B5563?style=for-the-badge&logoColor=white)
 ![MIPI D-PHY](https://img.shields.io/badge/MIPI_D--PHY-4B5563?style=for-the-badge&logoColor=white)
 

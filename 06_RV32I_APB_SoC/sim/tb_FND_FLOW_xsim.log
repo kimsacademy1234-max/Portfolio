@@ -1,0 +1,15 @@
+---- H 1 글자 : GPI -> UART -> FND ----
+[PASS]                1 GPI.IDR      read addr=20001004 data=000000f5 ACCESS=1 clk  2103.025 us
+[PASS]               2 FND.CTR      write addr=20003008 data=000000f5 ACCESS=2 clk  2103.165 us
+[PASS]                3 UART.STS     read addr=20004000 data=00000001 ACCESS=1 clk  2103.225 us
+[PASS]               4 FND.STATUS   write addr=20003004 data=00000001 ACCESS=2 clk  2103.305 us
+[PASS]                5 UART.RXD     read addr=20004008 data=00000048 ACCESS=1 clk  2103.425 us
+[PASS]               6 FND.DDR_UART write addr=20003000 data=00000048 ACCESS=2 clk  2103.505 us
+[PASS]                7 FND.IDR      read addr=2000300c data=2d2d2d48 ACCESS=2 clk  2103.575 us
+[PASS]                 fnd_com  (digit 0) 0000000e
+[PASS]                       fnd_font (H) 00000089
+[PASS]             UART buffer push count 00000001
+---- H E L P 4 글자 ----
+[PASS]           FND 4 digits (from scan) 48454c50
+[PASS]             UART buffer push count 00000004
+---- 결과 : PASS 12, FAIL 0 ----

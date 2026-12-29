@@ -5,7 +5,7 @@
 * **설계 대상**: RV32I Multi-Cycle CPU에 RAM · GPO · GPI · GPIO · FND · UART를 APB로 연결하고 C 펌웨어로 구동하는 SoC
 * **담당**: FND 페리페럴 (`APB_FND`) RTL · C 펌웨어 · SoC 통합 검증, CPU 타이밍 · 면적 개선 (v1 → v3), 트러블슈팅
 * **기술 스택**: `SystemVerilog` `AMBA 3 APB` `RISC-V (RV32I)` `C` `riscv64-unknown-elf-gcc` `Vivado 2020.2` `XSim` `SVA` `Basys-3 (XC7A35T)`
-* **발표 자료**: [5조_RV32I_APB_1229.pdf](발표자료/5조_RV32I_APB_1229.pdf) (담당 부분: 40 ~ 55쪽, 부록 57 ~ 63쪽 · 85 ~ 92쪽)
+* **발표 자료**: [5조_RV32I_APB_1229.pdf](발표자료/5조_RV32I_APB_1229.pdf) (담당 부분: 40 ~ 55쪽, 부록 57 ~ 68쪽 · 90 ~ 102쪽)
 
 | WNS (100 MHz) | 최대 주파수 | LUT | FF | SoC 통합 시험 |
 |:---:|:---:|:---:|:---:|:---:|

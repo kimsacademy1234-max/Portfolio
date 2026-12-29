@@ -21,9 +21,11 @@
 
 ### 🎬 보드 시연 (1분)
 
-[![보드 시연 영상](demo/demo_poster.png)](demo/APB_FND_Demo_1min.mp4)
+[![보드 시연 영상](demo/demo_poster.png)]
 
-이미지를 누르면 영상으로 이동합니다.
+https://github.com/user-attachments/assets/9b90b589-42e5-48a2-8da5-1a0e0beaa75b
+
+
 
 | 시간 | 내용 |
 |:---:|---|

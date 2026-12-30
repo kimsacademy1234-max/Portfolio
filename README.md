@@ -79,7 +79,7 @@
 
 * RV32I Multi-Cycle CPU에 RAM · GPO · GPI · GPIO · FND · UART를 APB로 연결하고, C 펌웨어로 스위치 화면 제어 · 시계 · PC UART 통신을 보드에서 동작
 * critical path 분석으로 IR과 ALU 제어 신호 FF를 추가해 **WNS −1.171 → +1.023 ns @ 100 MHz**(최대 89.5 → 111.4 MHz), Data RAM 4 bank 분할로 **LUT 12,128 → 1,976 (-84%)** 절감
-* SoC 전체를 실행하는 자동 판정 TB(SVA 5종) **12 / 12 PASS**, 의도적 오류 주입 **4 / 4 검출**, `-O1` 점프 표로 인한 CPU 정지 원인 규명 및 해결
+* SoC 전체를 실행하는 자동 판정 TB(SVA 5종) **12 / 12 PASS**, 의도적 오류 주입 **4 / 4 검출**, `-O1`이 만든 Jump Table로 인한 CPU 정지 원인 규명 및 해결(`-fno-jump-tables`로 ROM **922 → 471 word, -49%**, 시뮬레이션)
 * 바로가기: [상세 README](06_RV32I_APB_SoC/README.md) · [FND RTL](06_RV32I_APB_SoC/rtl/APB_FND.sv) · [CPU RTL](06_RV32I_APB_SoC/rtl/RV32I_CPU.sv) · [C 펌웨어](06_RV32I_APB_SoC/sw/rv32i_soc.c) · [통합 TB](06_RV32I_APB_SoC/sim/tb_FND_FLOW.sv) · [시연 영상](06_RV32I_APB_SoC/demo/APB_FND_Demo_1min.mp4) · [발표 PDF](06_RV32I_APB_SoC/발표자료/5조_RV32I_APB_1229.pdf)
 
 <p align="center">

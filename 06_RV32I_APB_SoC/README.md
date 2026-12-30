@@ -5,7 +5,7 @@
 * **설계 대상**: RV32I Multi-Cycle CPU에 RAM · GPO · GPI · GPIO · FND · UART를 APB로 연결하고 C 펌웨어로 구동하는 SoC
 * **담당**: FND 페리페럴 (`APB_FND`) RTL · C 펌웨어 · SoC 통합 검증, CPU 타이밍 · 면적 개선 (v1 → v3), 트러블슈팅
 * **기술 스택**: `SystemVerilog` `AMBA 3 APB` `RISC-V (RV32I)` `C` `riscv64-unknown-elf-gcc` `Vivado 2020.2` `XSim` `SVA` `Basys-3 (XC7A35T)`
-* **발표 자료**: [5조_RV32I_APB_1229.pdf](발표자료/5조_RV32I_APB_1229.pdf) (담당 부분: 40 ~ 55쪽, 부록 57 ~ 68쪽 · 90 ~ 102쪽) · [Troubleshooting_CPU_Timing_Area.pdf](발표자료/Troubleshooting_CPU_Timing_Area.pdf) · [Troubleshooting_FND_O1_ROM.pdf](발표자료/Troubleshooting_FND_O1_ROM.pdf)
+* **발표 자료**: [5조_RV32I_APB_1229.pdf](발표자료/5조_RV32I_APB_1229.pdf) (담당 부분: 40 ~ 75쪽, 부록 77 ~ 95쪽 · 118 ~ 130쪽) · [Troubleshooting_CPU_Timing_Area.pdf](발표자료/Troubleshooting_CPU_Timing_Area.pdf) · [Troubleshooting_FND_O1_ROM.pdf](발표자료/Troubleshooting_FND_O1_ROM.pdf) · [Troubleshooting_Compile_Option_Jump_Table.pdf](발표자료/Troubleshooting_Compile_Option_Jump_Table.pdf)
 * **바로가기**: [트러블슈팅 요약](#ts) · [1. 타이밍 위반](#ts1) · [2. LUT 58 % 사용](#ts2) · [3. FND 소등 · CPU 정지](#ts3)
 
 | WNS (100 MHz) | 최대 주파수 | LUT | FF | SoC 통합 시험 |
@@ -86,9 +86,9 @@ https://github.com/user-attachments/assets/9b90b589-42e5-48a2-8da5-1a0e0beaa75b
 |:---:|---|---|---|---|
 | [1](#ts1) | 100 MHz setup 위반 206건 | ROM read부터 write-back까지 한 cycle에 연결, ALU 제어 신호를 EXECUTE에서 생성 | ROM 출력에 IR 추가, ALU 제어 신호를 DECODE에서 FF에 저장 | WNS −1.171 → **+1.023 ns** |
 | [2](#ts2) | LUT 58.3 % 사용 | 256 byte Data RAM이 FF 2,048개와 큰 MUX로 합성 | byte 단위 4 bank로 분할해 LUTRAM으로 전환 | LUT 12,128 → **1,964** (v2) |
-| [3](#ts3) | 보드에서 FND 전체 소등, CPU 정지 | `-O1`이 만든 점프 표를 ROM에서 `lw`로 읽으려다 무한 대기 | `-O0`으로 ROM과 비트스트림 재생성 | 보드 정상 표시, 시뮬레이션 **16개 항목 통과** |
+| [3](#ts3) | 보드에서 FND 전체 소등, CPU 정지 | `-O1`이 만든 Jump Table을 ROM에서 `lw`로 읽으려다 무한 대기 | `-O0`으로 ROM과 비트스트림 재생성, 이후 `-O1 -fno-jump-tables`로 개선 | 보드 정상 표시 (`-O0`), 시뮬레이션 **16개 항목 통과** · ROM 922 → **471 word** (−48.9 %, 시뮬레이션) |
 
-리포트: CPU 타이밍 · 면적은 [발표 PDF 발췌 (22쪽)](발표자료/Troubleshooting_CPU_Timing_Area.pdf), FND 소등은 [별도 리포트 (3쪽)](발표자료/Troubleshooting_FND_O1_ROM.pdf)
+리포트: CPU 타이밍 · 면적은 [발표 PDF 발췌 (22쪽)](발표자료/Troubleshooting_CPU_Timing_Area.pdf), FND 소등은 [별도 리포트 (3쪽)](발표자료/Troubleshooting_FND_O1_ROM.pdf), 컴파일 옵션 개선은 [발표 PDF 발췌 (6쪽)](발표자료/Troubleshooting_Compile_Option_Jump_Table.pdf)
 
 ### 버전별 결과 (v1 → v3)
 
@@ -397,9 +397,9 @@ v2에는 IR과 RAM 변경이 함께 들어가므로, 각각의 효과를 나누�
 
 C 코드에는 상수 배열도 문자열도 없으므로 `.rodata`는 컴파일러가 만든 것입니다.
 
-### 3-3. 원인 1: `-O1`이 `if`문을 점프 표로 변환
+### 3-3. 원인 1: `-O1`이 `if`문을 Jump Table로 변환
 
-문자를 폰트로 바꾸는 `app_ASCII_Decoder`의 연속된 `if`문을 컴파일러가 점프 표(78칸 × 4 byte = 312 byte)로 바꿔 ROM의 `0x5A8`부터 저장했습니다.
+문자를 폰트로 바꾸는 `app_ASCII_Decoder`의 연속된 `if`문을 컴파일러가 Jump Table(78칸 × 4 byte = 312 byte)로 바꿔 ROM의 `0x5A8`부터 저장했습니다.
 
 ![-O0과 -O1의 기계어 비교](img/fnd/asm_compare.png)
 
@@ -424,7 +424,7 @@ C 코드에는 상수 배열도 문자열도 없으므로 `.rodata`는 컴파일
 
 | 신호 | 정지 시점 값 | 의미 |
 |---|:---:|---|
-| `pc` | `0x000000EC` | 점프 표를 읽는 `lw`에서 고정 |
+| `pc` | `0x000000EC` | Jump Table을 읽는 `lw`에서 고정 |
 | `PADDR` | `0x000006B4` | ROM 영역 주소 |
 | `PSELx` | `000000` | 선택된 slave 없음 |
 | `PENABLE` / `PREADY` | `1` / `0` | 응답을 계속 대기 |
@@ -457,7 +457,7 @@ UART 모드 진입 직후 정지하고, 스위치를 되돌려도 복구되지 �
 | `-O1 -fno-jump-tables -fno-tree-switch-conversion` | 410 word | 없음 | 정상 |
 | **`-O0` (채택)** | 807 word | 없음 | 정상 |
 
-표 생성만 막아도 정상 동작하는 것으로 원인이 점프 표임을 다시 확인했습니다. `-O0` 결과도 ROM 용량(1,024 word) 안에 들어가며, 현재 ROM은 여기에 시각 전송 기능을 더한 886 word입니다.
+표 생성만 막아도 정상 동작하는 것으로 원인이 Jump Table임을 다시 확인했습니다. `-O0` 결과도 ROM 용량(1,024 word) 안에 들어가며, 현재 ROM은 여기에 시각 전송 기능을 더한 886 word입니다.
 
 ![조치 후 정상 동작 파형](img/fnd/wave_fixed.png)
 
@@ -465,7 +465,48 @@ UART 모드 진입 직후 정지하고, 스위치를 되돌려도 복구되지 �
 
 ![보드의 FND에 PUSH, empt, HELP가 표시된 사진](img/fnd/board_result.jpg)
 
-### 3-8. 재발 방지와 배운 점
+### 3-8. 개선: Jump Table만 금지해 ROM 48.9 % 절감 (시뮬레이션)
+
+`-O0`은 정상 동작하지만 ROM을 많이 씁니다. 시각 전송 기능까지 넣은 현재 C 코드는 `-O0`에서 922 word로, ROM(1,024 word)의 90.0 %를 차지합니다. 문제는 최적화 전체가 아니라 Jump Table 하나이므로, `-O1`을 유지하면서 표 생성만 막는 방법을 다시 검증했습니다.
+
+> 이 절의 수치는 현재 C 코드를 GCC 14.2.0으로 컴파일한 결과입니다. 앞 절(GCC 13.2.0, 시각 전송 기능 추가 전)과 코드 · 컴파일러가 달라 ROM 크기와 정지 주소가 다르지만 원인은 같습니다. 보드의 ROM(886 word)도 GCC 13.2.0의 `-O0` 결과입니다.
+
+**① 문제:** `-O1`은 ROM을 501 word로 줄이지만 `PC = 0xC4`의 `lw`에서 멈춥니다. 읽으려는 `0x7A8`을 담당하는 slave가 없어 `PREADY`가 0에 머뭅니다.
+
+![-O1 ROM이 PC = 0xC4에서 멈춘 파형](img/fnd/jt_wave_hang.png)
+
+**② C 코드와 기계어 대조:** 멈춘 `lw`는 `app_ASCII_Decoder`의 `if`문 36개가 바뀐 명령어 9개 중 하나입니다. C 코드에는 없던 메모리 읽기가 생겼습니다.
+
+![C 코드의 if문과 -O1 기계어 대조](img/fnd/jt_c_to_asm.png)
+
+**③ 원인:** 비교 횟수를 줄이려고 만든 표가 상수 데이터라서 ROM에 저장되고, ROM은 APB에 연결되어 있지 않아 `lw`로 읽을 수 없습니다.
+
+![if문이 Jump Table로 바뀌고 ROM에 저장되어 정지하는 과정](img/fnd/jt_cause.png)
+
+**④ 해결:** `-fno-jump-tables`를 추가하면 `if`문이 분기 명령어로 처리되어 ROM을 데이터로 읽지 않습니다. 같은 자리에서 `DDR_SW`에 `PUSH` 폰트(`0x8CC19289`)가 저장되고 다음 명령어로 넘어갑니다.
+
+```bash
+riscv64-unknown-elf-gcc -march=rv32i -mabi=ilp32 -ffreestanding -O1 -fno-jump-tables ...
+```
+
+![-O1 -fno-jump-tables ROM의 정상 동작 파형](img/fnd/jt_wave_fixed.png)
+
+**⑤ 옵션별 비교**
+
+| 컴파일 옵션 | 명령어 (word) | ROM의 표 (byte) | ROM 합계 (word) | `PUSH` 표시 | 이유 |
+|---|---:|---:|---:|:---:|---|
+| `-O0` (현재 보드 옵션) | 922 | 없음 | 922 | 정상 | `if`문 순차 비교 |
+| `-O1` | 423 | 312 | 501 | **정지** | `lw`로 Jump Table 읽기 |
+| `-O2` | 480 | 78 | 500 | **정지** | `lbu`로 폰트 표 읽기 |
+| `-O3` | 538 | 78 | 558 | 정상 | `'push'` 변환 결과를 컴파일할 때 미리 계산 |
+| `-Os` | 322 | 78 | 342 | **정지** | `lbu`로 폰트 표 읽기 |
+| **`-O1 -fno-jump-tables`** | **471** | 없음 | **471** (46.0 %) | 정상 | `if`문 순차 비교 |
+
+* 정지 여부는 ROM 크기가 아니라 **ROM에 있는 표를 읽는지**로 갈립니다. 가장 작은 `-Os`도 멈춥니다.
+* `-O3`는 `PUSH`만 정상입니다. 표가 ROM에 남아 있어 다른 문자를 실행 중에 변환하면 멈출 수 있으므로 해결책이 아닙니다.
+* v3 RTL과 Vivado 시뮬레이션으로 확인했으며, **보드에는 아직 적용하지 않았습니다.** 시뮬레이션에서는 `delay` 인자만 줄였고 ROM 크기는 원본 C 코드 기준입니다.
+
+### 3-9. 재발 방지와 배운 점
 
 ```bash
 riscv64-unknown-elf-size -A rv32i_soc.elf | grep rodata   # 아무것도 나오지 않아야 정상
@@ -568,7 +609,7 @@ RTL 복사본에 오류를 1종씩 넣고 같은 TB로 실행해, 4종 모두 FA
 |---|---|
 | 정의되지 않은 opcode를 검출하지 않아 다음 명령어로 진행하거나 MEM에서 정지 | Control Unit에 illegal opcode 검출 추가, APB 요청 차단 |
 | 할당되지 않은 주소에 접근하면 `PREADY` 무한 대기 | `PSLVERR` 응답 또는 timeout 추가 |
-| ROM을 데이터로 읽을 수 없어 `const` 배열 · 점프 표 사용 불가 | ROM 데이터 읽기 경로 추가 |
+| ROM을 데이터로 읽을 수 없어 `const` 배열 · Jump Table 사용 불가 | ROM 데이터 읽기 경로 추가 |
 | RAM이 APB에 연결되어 load 7 · store 6 cycle 소요 | RAM을 CPU에 직접 연결, APB는 주변장치 전용 |
 | 시계 화면에서는 수신 문자를 읽지 않아 32 byte 초과분 유실 | 수신 interrupt와 overrun flag 추가 |
 | ISA 전체 검증이 검증용 RTL에 한정 | v3 대상 회귀 검증 수행 |
